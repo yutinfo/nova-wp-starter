@@ -38,7 +38,19 @@ spl_autoload_register(
 	}
 );
 
-register_activation_hook( __FILE__, [ \Nova\Core\PostTypes::class, 'activate' ] );
+register_activation_hook(
+	__FILE__,
+	static function (): void {
+		\Nova\Core\PostTypes::activate();
+		// Create module tables up front (modules also self-heal on admin_init / rest_api_init).
+		if ( class_exists( \Nova\Core\Consent::class ) ) {
+			( new \Nova\Core\Consent() )->maybe_install();
+		}
+		if ( class_exists( \Nova\Core\ActivityLog\Store::class ) ) {
+			\Nova\Core\ActivityLog\Store::maybe_install();
+		}
+	}
+);
 register_deactivation_hook(
 	__FILE__,
 	static function (): void {

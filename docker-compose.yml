@@ -7,6 +7,11 @@ x-wp-config-extra: &wp-config-extra |
   define('WP_REDIS_HOST', 'redis');
   define('WP_REDIS_PASSWORD', '${REDIS_PASSWORD}');
   define('WP_REDIS_PREFIX', 'nova:');
+  define('WP_REDIS_DATABASE', 0);
+  define('WP_REDIS_MAXTTL', 86400);
+  define('NOVA_PAGE_CACHE_DB', 1);
+  define('PLL_COOKIE', false);
+  define('FORCE_SSL_ADMIN', ${FORCE_SSL_ADMIN:-false});
   define('DISALLOW_FILE_EDIT', true);
   define('WP_POST_REVISIONS', 10);
   define('AUTOSAVE_INTERVAL', 120);
@@ -69,6 +74,7 @@ services:
         condition: service_healthy
     ports:
       - "127.0.0.1:${WP_PORT:-8080}:80"
+      - "[::1]:${WP_PORT:-8080}:80"
     environment: *wp-db-env
     volumes:
       - wp_core:/var/www/html

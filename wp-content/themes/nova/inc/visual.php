@@ -16,11 +16,12 @@ add_action('init', static function (): void {
     ]);
 
     foreach (['theme', 'counter', 'effects'] as $module) {
+        $asset = 'assets/js/' . $module . '.js';
         wp_register_script_module(
             'nova/' . $module,
-            get_theme_file_uri('assets/js/' . $module . '.js'),
+            get_theme_file_uri($asset),
             $module === 'effects' ? [] : ['@wordpress/interactivity'],
-            wp_get_theme()->get('Version')
+            (string) filemtime(get_theme_file_path($asset))
         );
     }
 });
@@ -100,16 +101,6 @@ add_filter('render_block', static function (string $content, array $block): stri
     $classes = preg_split('/\s+/', trim($block['attrs']['className'] ?? '')) ?: [];
 
     if ($name === 'core/group' && in_array('nova-hero', $classes, true)) {
-        if (!in_array('nova-hero--short', $classes, true)) {
-            // Prioritize the first real image in a full-height hero, including seeded pages.
-            $tags = new WP_HTML_Tag_Processor($content);
-            if ($tags->next_tag('img')) {
-                $tags->set_attribute('loading', 'eager');
-                $tags->set_attribute('fetchpriority', 'high');
-                $content = $tags->get_updated_html();
-            }
-        }
-
         static $transit;
         $transit ??= file_get_contents(__DIR__ . '/../assets/img/transit.svg');
         if (is_string($transit)) {

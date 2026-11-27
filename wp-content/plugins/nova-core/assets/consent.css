@@ -1,0 +1,307 @@
+/* Nova consent banner + preferences dialog. Glass surface, theme tokens with fallbacks. */
+.nova-consent-root {
+	--nc-bg: color-mix(in srgb, var(--wp--preset--color--base, #f7f8fb) 92%, transparent);
+	--nc-surface: color-mix(in srgb, var(--wp--preset--color--contrast, #0a1024) 5%, transparent);
+	--nc-fg: var(--wp--preset--color--contrast, #0a1024);
+	--nc-muted: color-mix(in srgb, var(--wp--preset--color--contrast, #0a1024) 72%, transparent);
+	--nc-line: var(--wp--preset--color--outline, #dce2ee);
+	--nc-accent: var(--wp--preset--color--primary, #2f5bff);
+	--nc-ring: var(--wp--preset--color--primary, #2f5bff);
+	--nc-backdrop: rgba(6, 10, 24, 0.55);
+	--nc-font: Sora, "IBM Plex Sans Thai", system-ui, sans-serif;
+}
+
+@media (prefers-color-scheme: dark) {
+	:root:not([data-theme="light"]) .nova-consent-root {
+		--nc-bg: color-mix(in srgb, var(--wp--preset--color--night-2, #0e1530) 90%, transparent);
+		--nc-surface: color-mix(in srgb, var(--wp--preset--color--base, #f7f8fb) 8%, transparent);
+		--nc-fg: #e8edff;
+		--nc-muted: color-mix(in srgb, #e8edff 74%, transparent);
+		--nc-line: color-mix(in srgb, var(--wp--preset--color--glow, #9db6ff) 26%, transparent);
+		--nc-accent: var(--wp--preset--color--glow, #9db6ff);
+		--nc-ring: var(--wp--preset--color--glow, #9db6ff);
+	}
+}
+
+[data-theme="dark"] .nova-consent-root {
+	--nc-bg: color-mix(in srgb, var(--wp--preset--color--night-2, #0e1530) 90%, transparent);
+	--nc-surface: color-mix(in srgb, var(--wp--preset--color--base, #f7f8fb) 8%, transparent);
+	--nc-fg: #e8edff;
+	--nc-muted: color-mix(in srgb, #e8edff 74%, transparent);
+	--nc-line: color-mix(in srgb, var(--wp--preset--color--glow, #9db6ff) 26%, transparent);
+	--nc-accent: var(--wp--preset--color--glow, #9db6ff);
+	--nc-ring: var(--wp--preset--color--glow, #9db6ff);
+}
+
+.nova-consent-root [hidden] {
+	display: none !important;
+}
+
+/* Banner */
+.nova-consent {
+	position: fixed;
+	z-index: 99990;
+	inset-inline: 12px;
+	bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+	box-sizing: border-box;
+	max-width: 960px;
+	margin-inline: auto;
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 16px 24px;
+	padding: 18px 20px;
+	max-height: calc(100dvh - 24px);
+	overflow-y: auto;
+	color: var(--nc-fg);
+	font-family: var(--wp--preset--font-family--plex-thai, "IBM Plex Sans Thai", system-ui, sans-serif);
+	font-size: 0.9375rem;
+	line-height: 1.7;
+	background: var(--nc-bg);
+	border: 1px solid var(--nc-line);
+	border-radius: 16px;
+	box-shadow: 0 18px 48px rgba(6, 10, 24, 0.28);
+	-webkit-backdrop-filter: blur(16px) saturate(140%);
+	backdrop-filter: blur(16px) saturate(140%);
+	animation: nova-consent-in 450ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+
+.nova-consent__body {
+	flex: 1 1 320px;
+	min-width: 0;
+}
+
+.nova-consent__title {
+	margin: 0 0 2px;
+	font-family: var(--nc-font);
+	font-weight: 650;
+	font-size: 1rem;
+	line-height: 1.4;
+	letter-spacing: -0.01em;
+}
+
+.nova-consent__text {
+	margin: 0;
+	color: var(--nc-muted);
+}
+
+.nova-consent__link {
+	color: var(--nc-accent);
+	text-decoration: underline;
+	text-underline-offset: 3px;
+}
+
+.nova-consent__actions,
+.nova-consent-dialog__actions {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 10px;
+}
+
+/* All buttons share one style: no dark patterns. */
+.nova-consent__btn {
+	appearance: none;
+	box-sizing: border-box;
+	min-height: 44px;
+	padding: 8px 18px;
+	font: inherit;
+	font-weight: 600;
+	color: var(--nc-fg);
+	background: var(--nc-surface);
+	border: 1px solid var(--nc-line);
+	border-radius: 999px;
+	cursor: pointer;
+	transition: background-color 180ms, border-color 180ms;
+}
+
+.nova-consent__btn:hover {
+	border-color: var(--nc-accent);
+	background: color-mix(in srgb, var(--nc-accent) 14%, transparent);
+}
+
+.nova-consent__btn:focus-visible,
+.nova-consent-dialog__close:focus-visible,
+.nova-consent__link:focus-visible,
+.nova-consent-switch:focus-visible {
+	outline: 3px solid var(--nc-ring);
+	outline-offset: 2px;
+}
+
+/* Dialog */
+.nova-consent-dialog {
+	box-sizing: border-box;
+	width: min(560px, calc(100vw - 24px));
+	max-height: calc(100dvh - 24px);
+	margin: auto;
+	padding: 22px;
+	overflow-y: auto;
+	color: var(--nc-fg);
+	font-family: var(--wp--preset--font-family--plex-thai, "IBM Plex Sans Thai", system-ui, sans-serif);
+	font-size: 0.9375rem;
+	line-height: 1.7;
+	background: var(--nc-bg);
+	-webkit-backdrop-filter: blur(18px) saturate(140%);
+	backdrop-filter: blur(18px) saturate(140%);
+	border: 1px solid var(--nc-line);
+	border-radius: 20px;
+	box-shadow: 0 24px 64px rgba(6, 10, 24, 0.4);
+}
+
+.nova-consent-dialog::backdrop {
+	background: var(--nc-backdrop, rgba(6, 10, 24, 0.55));
+}
+
+.nova-consent-dialog[open] {
+	animation: nova-consent-in 180ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+
+.nova-consent-dialog__head {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 12px;
+}
+
+.nova-consent-dialog__title {
+	margin: 0;
+	font-family: var(--nc-font);
+	font-weight: 650;
+	font-size: 1.25rem;
+	line-height: 1.4;
+	letter-spacing: -0.01em;
+	color: inherit;
+}
+
+.nova-consent-dialog__close {
+	appearance: none;
+	flex: none;
+	width: 44px;
+	height: 44px;
+	font-size: 1.75rem;
+	line-height: 1;
+	color: var(--nc-fg);
+	background: transparent;
+	border: 1px solid transparent;
+	border-radius: 50%;
+	cursor: pointer;
+}
+
+.nova-consent-dialog__close:hover {
+	background: var(--nc-surface);
+}
+
+.nova-consent-dialog__intro {
+	margin: 4px 0 12px;
+	color: var(--nc-muted);
+}
+
+.nova-consent-cat {
+	padding: 12px 0;
+	border-top: 1px solid var(--nc-line);
+}
+
+.nova-consent-cat__row {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 12px;
+}
+
+.nova-consent-cat__name {
+	font-weight: 600;
+}
+
+.nova-consent-cat__badge {
+	padding: 2px 10px;
+	font-size: 0.8125rem;
+	color: var(--nc-muted);
+	border: 1px solid var(--nc-line);
+	border-radius: 999px;
+	white-space: nowrap;
+}
+
+.nova-consent-cat__desc {
+	margin: 4px 0 0;
+	color: var(--nc-muted);
+}
+
+.nova-consent-switch {
+	appearance: none;
+	flex: none;
+	position: relative;
+	width: 48px;
+	height: 28px;
+	margin: 0;
+	background: color-mix(in srgb, var(--nc-fg) 22%, transparent);
+	border: 1px solid var(--nc-line);
+	border-radius: 999px;
+	cursor: pointer;
+	transition: background-color 180ms;
+}
+
+.nova-consent-switch::before {
+	content: "";
+	position: absolute;
+	top: 3px;
+	left: 3px;
+	width: 20px;
+	height: 20px;
+	background: #fff;
+	border-radius: 50%;
+	box-shadow: 0 1px 3px rgba(6, 10, 24, 0.4);
+	transition: transform 180ms cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+.nova-consent-switch:checked {
+	background: var(--wp--preset--color--primary, #2f5bff);
+	border-color: var(--wp--preset--color--primary, #2f5bff);
+}
+
+.nova-consent-switch:checked::before {
+	transform: translateX(20px);
+}
+
+.nova-consent-dialog__actions {
+	padding-top: 14px;
+	border-top: 1px solid var(--nc-line);
+}
+
+@keyframes nova-consent-in {
+	from {
+		opacity: 0;
+		transform: translateY(12px);
+	}
+
+	to {
+		opacity: 1;
+		transform: none;
+	}
+}
+
+@media (max-width: 520px) {
+	.nova-consent {
+		padding: 16px;
+	}
+
+	.nova-consent__actions,
+	.nova-consent-dialog__actions {
+		flex-direction: column;
+	}
+
+	.nova-consent__btn {
+		width: 100%;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.nova-consent,
+	.nova-consent-dialog[open] {
+		animation: none;
+	}
+
+	.nova-consent__btn,
+	.nova-consent-switch,
+	.nova-consent-switch::before {
+		transition: none;
+	}
+}

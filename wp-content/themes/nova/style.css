@@ -995,6 +995,24 @@ Text Domain: nova
     .nova-marquee--loop .nova-marquee__viewport { overflow-x: auto !important; mask-image: none !important; }
     .nova-marquee--loop :is(.nova-marquee__pause, [inert]) { display: none; }
   }
+
+  @media (width < 782px) {
+    .nova-hero :is(.nova-reveal, .nova-reveal > *, .nova-stagger > *, .nova-reveal-pending,
+      .nova-stagger > :is(.has-background, .alignfull, .nova-section-night, .nova-dark-section, .nova-cta-ring) > *) {
+      animation: none !important;
+      opacity: 1;
+      transform: none;
+    }
+
+    .nova-hero .nova-transit__pulses path,
+    .nova-hero .nova-eyebrow::before,
+    .nova-hero .nova-float-chip { animation-play-state: paused; }
+
+    :is(.nova-front > .wp-block-post-content, .nova-page-content) > .nova-hero:first-child:not(.nova-hero--short) ~ .alignfull:not(.nova-hero) {
+      content-visibility: auto;
+      contain-intrinsic-size: none auto 42rem;
+    }
+  }
 }
 
 /* Core emits these element and top-level layout defaults outside CSS layers. */
@@ -1079,6 +1097,15 @@ Text Domain: nova
 .wpcf7-form {
   --nova-form-error: light-dark(#a0182d, #ffb4bc);
   --nova-form-success: light-dark(#12603b, #93e0b1);
+}
+
+.wpcf7 .screen-reader-response {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
 :is(.wpcf7-form, .comment-form) label,
@@ -1207,13 +1234,33 @@ Text Domain: nova
 }
 
 .wpcf7 form.wpcf7-form.sent .wpcf7-response-output { color: var(--nova-form-success); }
-.wpcf7-form .wpcf7-spinner { margin-inline: 0.625rem 0; vertical-align: middle; }
+.wpcf7 form.wpcf7-form .wpcf7-response-output:empty { display: none; }
+
+.wpcf7-form .wpcf7-spinner {
+  display: inline-block;
+  visibility: hidden;
+  box-sizing: border-box;
+  inline-size: 1.25rem;
+  block-size: 1.25rem;
+  margin-inline: 0.625rem 0;
+  border: 2px solid transparent;
+  border-inline-end-color: currentColor;
+  border-radius: 50%;
+  vertical-align: middle;
+}
+
+.wpcf7-form.submitting .wpcf7-spinner { visibility: visible; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .wpcf7-form.submitting .wpcf7-spinner { animation: nova-form-spin 750ms linear infinite; }
+  @keyframes nova-form-spin { to { transform: rotate(1turn); } }
+}
 
 @media (width < 782px) {
   :is(.wpcf7-form, .comment-form) :is(input[type="submit"], button[type="submit"]) { inline-size: 100%; }
   .wpcf7-form p:has(> .wpcf7-spinner) { position: relative; }
   .wpcf7-form p:has(> .wpcf7-spinner) > .wpcf7-submit { padding-inline: 2.375rem; }
-  .wpcf7-form p > .wpcf7-spinner { position: absolute; inset-block-start: 12px; inset-inline-end: 8px; margin: 0; }
+  .wpcf7-form p > .wpcf7-spinner { position: absolute; inset-block-start: 14px; inset-inline-end: 12px; margin: 0; color: #fff; }
 }
 
 @media (forced-colors: active) {

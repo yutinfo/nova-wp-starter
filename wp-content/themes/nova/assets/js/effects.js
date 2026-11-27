@@ -6,6 +6,7 @@ const scrollReveal = CSS.supports('animation-timeline: view()')
   && CSS.supports('animation-range: entry 0% entry 60%');
 
 if (!scrollReveal && 'IntersectionObserver' in window) {
+  const mobile = matchMedia('(width < 782px)');
   // Match the CSS reveal targets and leave section backgrounds opaque.
   const surface = ':is(.has-background, .alignfull, .nova-section-night, .nova-dark-section, .nova-hero, .nova-cta-ring)';
   const candidates = ':is(.nova-reveal, .nova-stagger > *)';
@@ -20,6 +21,7 @@ if (!scrollReveal && 'IntersectionObserver' in window) {
     }
   });
   for (const target of targets) {
+    if (mobile.matches && target.closest('.nova-hero')) continue;
     target.classList.add('nova-reveal-pending');
     observer.observe(target);
   }

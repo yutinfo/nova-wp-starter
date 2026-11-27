@@ -1,0 +1,37 @@
+# Production override:
+#   docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build
+# Put HTTPS in front (Caddy / Traefik / Cloudflare Tunnel / host panel) and set in .env:
+#   WP_ENV=production  WP_URL=https://your-domain  FORCE_SSL_ADMIN=true
+#   SMTP_HOST / SMTP_PORT for real mail (or configure FluentSMTP), strong unique passwords.
+# If the proxy is on another host, define NOVA_TRUSTED_PROXIES in WORDPRESS_CONFIG_EXTRA.
+
+services:
+  wordpress:
+    restart: always
+    ports: !override
+      - "127.0.0.1:${WP_PORT:-8080}:80"   # only the local reverse proxy talks to Apache
+    volumes: !override
+      - wp_core:/var/www/html
+      # Our code is read-only in production: deploy by rebuilding/pulling the repo.
+      - ./wp-content/themes/nova:/var/www/html/wp-content/themes/nova:ro
+      - ./wp-content/plugins/nova-core:/var/www/html/wp-content/plugins/nova-core:ro
+      - ./docker/php.ini:/usr/local/etc/php/conf.d/zz-site.ini:ro
+      - ./docker/php-production.ini:/usr/local/etc/php/conf.d/zz-site-production.ini:ro
+    logging:
+      driver: json-file
+      options: { max-size: "10m", max-file: "5" }
+
+  db:
+    restart: always
+    logging:
+      driver: json-file
+      options: { max-size: "10m", max-file: "3" }
+
+  redis:
+    restart: always
+
+  # Local-only services are not part of production.
+  mailpit:
+    profiles: ["local-only"]
+  phpmyadmin:
+    profiles: ["local-only"]
