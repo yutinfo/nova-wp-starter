@@ -13,6 +13,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 final class RedisStore {
 	public const GENERATION_KEY = 'nova:pc:gen';
+	private const GENERATION_FLOOR_KEY = 'nova:pc:gen:floor';
 
 	public static function database(): int {
 		return defined( 'NOVA_PAGE_CACHE_DB' ) ? (int) NOVA_PAGE_CACHE_DB : 1;
@@ -38,50 +39,73 @@ final class RedisStore {
 
 	public static function generation( \Redis $redis ): ?int {
 		$value = $redis->get( self::GENERATION_KEY );
-		if ( false === $value ) {
-			$size = $redis->dbSize();
-			if ( false === $size ) {
-				return null;
-			}
-
-			// A new cache starts at 1. If Redis evicted just the generation, skip old pages.
-			$initial = 0 === $size ? 1 : random_int( 1_000_000_000, PHP_INT_MAX - 1_000_000 );
-			if ( $redis->set( self::GENERATION_KEY, (string) $initial, [ 'nx' ] ) ) {
-				return $initial;
-			}
-			$value = $redis->get( self::GENERATION_KEY );
-		}
-
-		$generation = filter_var( $value, FILTER_VALIDATE_INT, [ 'options' => [ 'min_range' => 1 ] ] );
-		return false === $generation ? null : $generation;
+		return false === $value ? self::write_generation( $redis, false ) : self::parse_generation( $value );
 	}
 
 	public static function advance( \Redis $redis ): ?int {
-		// An evicted counter must be restored before incrementing, without reusing generation 1.
+		return self::write_generation( $redis, true );
+	}
+
+	private static function write_generation( \Redis $redis, bool $advance ): ?int {
 		for ( $attempt = 0; $attempt < 3; ++$attempt ) {
-			if ( null === self::generation( $redis ) || ! $redis->watch( self::GENERATION_KEY ) ) {
+			if ( ! $redis->watch( self::GENERATION_KEY, self::GENERATION_FLOOR_KEY ) ) {
 				return null;
 			}
-			if ( false === $redis->get( self::GENERATION_KEY ) ) {
+			$current = self::parse_generation( $redis->get( self::GENERATION_KEY ) );
+			if ( null !== $current && ! $advance ) {
 				$redis->unwatch();
-				continue;
+				return $current;
 			}
+
+			$floor = self::parse_generation( $redis->get( self::GENERATION_FLOOR_KEY ) );
+			if ( null === $current && null === $floor ) {
+				// Recover generations still referenced by cached pages or in-flight renders.
+				$floor = self::highest_cached_generation( $redis );
+			}
+			$previous = max( $current ?? 0, $floor ?? 0 );
+			if ( PHP_INT_MAX === $previous ) {
+				$redis->unwatch();
+				return null;
+			}
+			$next = max( $previous + 1, (int) floor( microtime( true ) * 1000 ) );
 			$transaction = $redis->multi();
 			if ( ! $transaction ) {
 				return null;
 			}
-			$transaction->incr( self::GENERATION_KEY );
+			$transaction->set( self::GENERATION_FLOOR_KEY, (string) $next );
+			$transaction->set( self::GENERATION_KEY, (string) $next );
 			$result = $transaction->exec();
-			if ( is_int( $result[0] ?? null ) ) {
-				return $result[0];
+			if ( [ true, true ] === $result ) {
+				return $next;
 			}
 		}
 		return null;
 	}
 
+	private static function highest_cached_generation( \Redis $redis ): int {
+		$cursor = null;
+		$highest = 0;
+		do {
+			$keys = $redis->scan( $cursor, 'nova:pc:[0-9]*:*', 1000 );
+			foreach ( $keys ?: [] as $key ) {
+				$parts = explode( ':', $key, 4 );
+				$highest = max( $highest, self::parse_generation( $parts[2] ) ?? 0 );
+			}
+		} while ( $cursor > 0 );
+		return $highest;
+	}
+
+	private static function parse_generation( mixed $value ): ?int {
+		$generation = filter_var( $value, FILTER_VALIDATE_INT, [ 'options' => [ 'min_range' => 1 ] ] );
+		return false === $generation ? null : $generation;
+	}
+
 	/** Redis failures must leave the normal WordPress response available. */
 	public static function quietly( callable $operation ): mixed {
-		set_error_handler( static function ( int $level, string $message ): never {
+		set_error_handler( static function ( int $level, string $message ): bool {
+			if ( 0 === ( error_reporting() & $level ) ) {
+				return false;
+			}
 			throw new \ErrorException( $message, 0, $level );
 		} );
 		try {
@@ -97,7 +121,11 @@ final class RedisStore {
 final class DropIn {
 	private const COOKIE_PREFIXES = [ 'wordpress_logged_in_', 'wordpress_sec_', 'wp-postpass_', 'comment_author_', 'woocommerce_' ];
 	private const TRACKING_PARAMS = [ 'gclid', 'fbclid', 'mc_cid', 'mc_eid' ];
-	private const RESPONSE_HEADERS = [ 'content-type', 'content-security-policy', 'reporting-endpoints', 'x-robots-tag', 'content-language' ];
+	private const RESPONSE_HEADERS = [
+		'content-type', 'content-security-policy', 'content-security-policy-report-only',
+		'reporting-endpoints', 'x-robots-tag', 'content-language',
+	];
+	private const LOCK_TTL_MS = 8000;
 
 	public static function start(): void {
 		if ( headers_sent() ) {
@@ -108,12 +136,12 @@ final class DropIn {
 		$host   = strtolower( (string) ( $_SERVER['HTTP_HOST'] ?? '' ) );
 		$uri    = explode( '?', (string) ( $_SERVER['REQUEST_URI'] ?? '' ), 2 );
 		$path   = $uri[0];
+		$scheme = self::scheme();
 		if ( ! self::eligible( $method, $host, $path, $uri[1] ?? '' ) ) {
 			header( 'X-Nova-Cache: BYPASS' );
 			return;
 		}
 
-		$scheme = self::scheme();
 		$lookup = RedisStore::quietly(
 			static function () use ( $scheme, $host, $path ): ?array {
 				$redis = RedisStore::connect();
@@ -138,20 +166,71 @@ final class DropIn {
 			exit;
 		}
 
+		// Ensure all renders of this key see the same request, including requests that lose the lock.
+		$_SERVER['REQUEST_URI'] = $path;
+		$_SERVER['QUERY_STRING'] = '';
+		foreach ( array_keys( $_GET ) as $name ) {
+			unset( $_GET[$name], $_REQUEST[$name] );
+		}
+		foreach ( array_keys( $_REQUEST ) as $name ) {
+			if ( self::is_tracking_param( (string) $name ) ) {
+				unset( $_REQUEST[$name] );
+			}
+		}
+
+		$lock_deadline = hrtime( true ) + self::LOCK_TTL_MS * 1_000_000;
+		$lock_key = $key . ':lock';
+		$owns_lock = 'GET' === $method && true === RedisStore::quietly(
+			static fn (): bool => $redis->set( $lock_key, '1', [ 'nx', 'px' => self::LOCK_TTL_MS ] )
+		);
+		if ( ! $owns_lock ) {
+			$entry = self::wait_for_entry( $redis, $key, $lock_key );
+			if ( is_array( $entry ) && self::serve( $entry, 'HEAD' === $method ) ) {
+				exit;
+			}
+		}
+
 		define( 'NOVA_PAGE_CACHE_CANDIDATE', true );
 		header( 'X-Nova-Cache: MISS' );
+		if ( ! $owns_lock ) {
+			return;
+		}
+
 		$complete = true;
 		ob_start(
-			static function ( string $body, int $phase ) use ( $redis, $key, $host, $method, &$complete ): string {
+			static function ( string $body, int $phase ) use ( $redis, $key, $host, $scheme, $lock_deadline, &$complete ): string {
 				if ( ( $phase & PHP_OUTPUT_HANDLER_CLEAN ) || ! ( $phase & PHP_OUTPUT_HANDLER_FINAL ) ) {
 					$complete = false;
 					return $body;
 				}
 
-				if ( $complete && 'GET' === $method ) {
-					self::store( $redis, $key, $host, $body );
+				if ( $complete && hrtime( true ) < $lock_deadline ) {
+					self::store( $redis, $key, $host, $scheme, $body );
 				}
 				return $body;
+			}
+		);
+	}
+
+	private static function wait_for_entry( \Redis $redis, string $key, string $lock_key ): ?array {
+		return RedisStore::quietly(
+			static function () use ( $redis, $key, $lock_key ): ?array {
+				$deadline = hrtime( true ) + 300_000_000;
+				if ( ! $redis->setOption( \Redis::OPT_READ_TIMEOUT, 0.025 ) ) {
+					return null;
+				}
+				do {
+					$raw = $redis->get( $key );
+					if ( is_string( $raw ) ) {
+						$entry = json_decode( $raw, true );
+						return is_array( $entry ) ? $entry : null;
+					}
+					if ( ! $redis->exists( $lock_key ) || hrtime( true ) >= $deadline ) {
+						return null;
+					}
+					usleep( 20_000 );
+				} while ( hrtime( true ) < $deadline );
+				return null;
 			}
 		);
 	}
@@ -178,7 +257,12 @@ final class DropIn {
 				continue;
 			}
 			$name = urldecode( explode( '=', $part, 2 )[0] );
-			if ( ! preg_match( '/\Autm_[a-z0-9_-]*\z/i', $name ) && ! in_array( $name, self::TRACKING_PARAMS, true ) ) {
+			if ( ! self::is_tracking_param( $name ) ) {
+				return false;
+			}
+		}
+		foreach ( array_keys( $_GET ) as $name ) {
+			if ( ! self::is_tracking_param( (string) $name ) ) {
 				return false;
 			}
 		}
@@ -197,12 +281,17 @@ final class DropIn {
 		return true;
 	}
 
+	private static function is_tracking_param( string $name ): bool {
+		return 1 === preg_match( '/\Autm_[a-z0-9_-]*\z/i', $name ) || in_array( $name, self::TRACKING_PARAMS, true );
+	}
+
 	private static function scheme(): string {
 		if ( in_array( strtolower( (string) ( $_SERVER['HTTPS'] ?? '' ) ), [ 'on', '1' ], true ) ) {
 			return 'https';
 		}
 
-		if ( ! defined( 'NOVA_TRUSTED_PROXIES' ) || 'https' !== strtolower( trim( (string) ( $_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '' ) ) ) ) {
+		$forwarded = explode( ',', (string) ( $_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '' ), 2 )[0];
+		if ( ! defined( 'NOVA_TRUSTED_PROXIES' ) || 'https' !== strtolower( trim( $forwarded ) ) ) {
 			return 'http';
 		}
 
@@ -229,6 +318,7 @@ final class DropIn {
 			$rest  = $bits % 8;
 			if ( substr( $ip, 0, $bytes ) === substr( $network, 0, $bytes )
 				&& ( 0 === $rest || ( ( ord( $ip[$bytes] ) ^ ord( $network[$bytes] ) ) >> ( 8 - $rest ) ) === 0 ) ) {
+				$_SERVER['HTTPS'] = 'on';
 				return 'https';
 			}
 		}
@@ -266,7 +356,7 @@ final class DropIn {
 		return true;
 	}
 
-	private static function store( \Redis $redis, string $key, string $host, string $body ): void {
+	private static function store( \Redis $redis, string $key, string $host, string $scheme, string $body ): void {
 		if ( headers_sent() || 200 !== http_response_code() || false === stripos( $body, '</html>' )
 			|| defined( 'DONOTCACHEPAGE' ) || ! function_exists( 'is_user_logged_in' ) || ! function_exists( 'home_url' )
 			|| did_action( 'nova_page_cache_bypass' ) || ! apply_filters( 'nova_page_cache_enabled', false )
@@ -276,12 +366,13 @@ final class DropIn {
 		}
 
 		$post = get_queried_object();
-		if ( $post instanceof \WP_Post && post_password_required( $post ) ) {
+		if ( is_singular() && $post instanceof \WP_Post && ( 'publish' !== $post->post_status || '' !== $post->post_password ) ) {
 			return;
 		}
 
 		$home = parse_url( home_url() );
-		if ( empty( $home['host'] ) || strtolower( $home['host'] . ( isset( $home['port'] ) ? ':' . $home['port'] : '' ) ) !== $host ) {
+		if ( strtolower( $home['scheme'] ?? '' ) !== $scheme || empty( $home['host'] )
+			|| strtolower( $home['host'] . ( isset( $home['port'] ) ? ':' . $home['port'] : '' ) ) !== $host ) {
 			return;
 		}
 
