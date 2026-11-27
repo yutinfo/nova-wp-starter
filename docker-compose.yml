@@ -1,5 +1,13 @@
 name: wp-company
 
+x-wp-config-extra: &wp-config-extra |
+  define('WP_ENVIRONMENT_TYPE', '${WP_ENV:-local}');
+  define('WP_REDIS_HOST', 'redis');
+  define('DISALLOW_FILE_EDIT', true);
+  define('WP_POST_REVISIONS', 10);
+  define('SMTP_HOST', 'mailpit');
+  define('SMTP_PORT', 1025);
+
 services:
   db:
     image: mariadb:11.4
@@ -36,13 +44,7 @@ services:
       WORDPRESS_DB_NAME: ${DB_NAME}
       WORDPRESS_DB_USER: ${DB_USER}
       WORDPRESS_DB_PASSWORD: ${DB_PASSWORD}
-      WORDPRESS_CONFIG_EXTRA: |
-        define('WP_ENVIRONMENT_TYPE', '${WP_ENV:-local}');
-        define('WP_REDIS_HOST', 'redis');
-        define('DISALLOW_FILE_EDIT', true);
-        define('WP_POST_REVISIONS', 10);
-        define('SMTP_HOST', 'mailpit');
-        define('SMTP_PORT', 1025);
+      WORDPRESS_CONFIG_EXTRA: *wp-config-extra
     volumes:
       - wp_core:/var/www/html
       - ./wp-content/themes/nova:/var/www/html/wp-content/themes/nova
@@ -55,11 +57,13 @@ services:
     user: "33:33"
     depends_on:
       - wordpress
+    env_file: .env
     environment:
       WORDPRESS_DB_HOST: db
       WORDPRESS_DB_NAME: ${DB_NAME}
       WORDPRESS_DB_USER: ${DB_USER}
       WORDPRESS_DB_PASSWORD: ${DB_PASSWORD}
+      WORDPRESS_CONFIG_EXTRA: *wp-config-extra
       HOME: /tmp
     volumes:
       - wp_core:/var/www/html

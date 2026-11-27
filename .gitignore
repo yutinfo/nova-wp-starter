@@ -4,3 +4,4 @@
 tasks/shots-*/
 node_modules/
 *.log
+content/images/originals/

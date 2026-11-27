@@ -1,0 +1,235 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: Nova Core 1.0.0\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-01-01 00:00+0700\n"
+"PO-Revision-Date: 2026-01-01 00:00+0700\n"
+"Last-Translator: Nova Studio\n"
+"Language-Team: Thai\n"
+"Language: th\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=1; plural=0;\n"
+"X-Domain: nova-core\n"
+
+msgctxt "Post type general name"
+msgid "Services"
+msgstr "บริการ"
+
+msgctxt "Post type singular name"
+msgid "Service"
+msgstr "บริการ"
+
+msgctxt "Admin Menu text"
+msgid "Services"
+msgstr "บริการ"
+
+msgctxt "Add New on Toolbar"
+msgid "Service"
+msgstr "บริการ"
+
+msgid "Add New"
+msgstr "เพิ่มใหม่"
+
+msgid "Add New Service"
+msgstr "เพิ่มบริการใหม่"
+
+msgid "New Service"
+msgstr "บริการใหม่"
+
+msgid "Edit Service"
+msgstr "แก้ไขบริการ"
+
+msgid "View Service"
+msgstr "ดูบริการ"
+
+msgid "All Services"
+msgstr "บริการทั้งหมด"
+
+msgid "Search Services"
+msgstr "ค้นหาบริการ"
+
+msgid "No services found."
+msgstr "ไม่พบบริการ"
+
+msgid "No services found in Trash."
+msgstr "ไม่พบบริการในถังขยะ"
+
+msgid "Service Archives"
+msgstr "คลังบริการ"
+
+msgctxt "Post type general name"
+msgid "Projects"
+msgstr "ผลงาน"
+
+msgctxt "Post type singular name"
+msgid "Project"
+msgstr "ผลงาน"
+
+msgctxt "Admin Menu text"
+msgid "Projects"
+msgstr "ผลงาน"
+
+msgctxt "Add New on Toolbar"
+msgid "Project"
+msgstr "ผลงาน"
+
+msgid "Add New Project"
+msgstr "เพิ่มผลงานใหม่"
+
+msgid "New Project"
+msgstr "ผลงานใหม่"
+
+msgid "Edit Project"
+msgstr "แก้ไขผลงาน"
+
+msgid "View Project"
+msgstr "ดูผลงาน"
+
+msgid "All Projects"
+msgstr "ผลงานทั้งหมด"
+
+msgid "Search Projects"
+msgstr "ค้นหาผลงาน"
+
+msgid "No projects found."
+msgstr "ไม่พบผลงาน"
+
+msgid "No projects found in Trash."
+msgstr "ไม่พบผลงานในถังขยะ"
+
+msgid "Project Archives"
+msgstr "คลังผลงาน"
+
+msgctxt "Post type general name"
+msgid "Testimonials"
+msgstr "คำนิยม"
+
+msgctxt "Post type singular name"
+msgid "Testimonial"
+msgstr "คำนิยม"
+
+msgctxt "Admin Menu text"
+msgid "Testimonials"
+msgstr "คำนิยม"
+
+msgctxt "Add New on Toolbar"
+msgid "Testimonial"
+msgstr "คำนิยม"
+
+msgid "Add New Testimonial"
+msgstr "เพิ่มคำนิยมใหม่"
+
+msgid "New Testimonial"
+msgstr "คำนิยมใหม่"
+
+msgid "Edit Testimonial"
+msgstr "แก้ไขคำนิยม"
+
+msgid "View Testimonial"
+msgstr "ดูคำนิยม"
+
+msgid "All Testimonials"
+msgstr "คำนิยมทั้งหมด"
+
+msgid "Search Testimonials"
+msgstr "ค้นหาคำนิยม"
+
+msgid "No testimonials found."
+msgstr "ไม่พบคำนิยม"
+
+msgid "No testimonials found in Trash."
+msgstr "ไม่พบคำนิยมในถังขยะ"
+
+msgctxt "Taxonomy general name"
+msgid "Project Types"
+msgstr "ประเภทผลงาน"
+
+msgctxt "Taxonomy singular name"
+msgid "Project Type"
+msgstr "ประเภทผลงาน"
+
+msgid "Search Project Types"
+msgstr "ค้นหาประเภทผลงาน"
+
+msgid "All Project Types"
+msgstr "ประเภทผลงานทั้งหมด"
+
+msgid "Parent Project Type"
+msgstr "ประเภทผลงานหลัก"
+
+msgid "Parent Project Type:"
+msgstr "ประเภทผลงานหลัก:"
+
+msgid "Edit Project Type"
+msgstr "แก้ไขประเภทผลงาน"
+
+msgid "Update Project Type"
+msgstr "อัปเดตประเภทผลงาน"
+
+msgid "Add New Project Type"
+msgstr "เพิ่มประเภทผลงานใหม่"
+
+msgid "New Project Type Name"
+msgstr "ชื่อประเภทผลงานใหม่"
+
+msgid "Project Types"
+msgstr "ประเภทผลงาน"
+
+msgid "Nova Post Meta"
+msgstr "ข้อมูลเมตาของ Nova"
+
+msgid "Nova Company Info"
+msgstr "ข้อมูลบริษัท Nova"
+
+msgid "Nova Settings"
+msgstr "ตั้งค่า Nova"
+
+msgid "Nova"
+msgstr "Nova"
+
+msgid "Company Information"
+msgstr "ข้อมูลบริษัท"
+
+msgid "Manage company contact details and social links used across templates, block bindings, and shortcodes."
+msgstr "จัดการข้อมูลติดต่อและลิงก์โซเชียลของบริษัทที่ใช้ในเทมเพลต Block Bindings และชอร์ตโค้ด"
+
+msgid "Company Name"
+msgstr "ชื่อบริษัท"
+
+msgid "Tagline"
+msgstr "คำโปรย"
+
+msgid "Phone"
+msgstr "โทรศัพท์"
+
+msgid "Email"
+msgstr "อีเมล"
+
+msgid "Address"
+msgstr "ที่อยู่"
+
+msgid "LINE ID"
+msgstr "ไลน์ไอดี"
+
+msgid "Facebook URL"
+msgstr "ลิงก์ Facebook"
+
+msgid "Instagram URL"
+msgstr "ลิงก์ Instagram"
+
+msgid "LinkedIn URL"
+msgstr "ลิงก์ LinkedIn"
+
+msgid "Map URL"
+msgstr "ลิงก์แผนที่"
+
+msgid "You do not have permission to access this page."
+msgstr "คุณไม่มีสิทธิ์เข้าถึงหน้านี้"
+
+msgid "Contact form is currently unavailable."
+msgstr "แบบฟอร์มติดต่อยังไม่พร้อมใช้งานในขณะนี้"
+
+msgid "Forbidden"
+msgstr "ไม่อนุญาตให้เข้าถึง"

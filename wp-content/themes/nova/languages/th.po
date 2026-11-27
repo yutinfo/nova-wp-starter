@@ -1,0 +1,648 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: Nova 1.0.0\n"
+"Language: th\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=1; plural=0;\n"
+"X-Domain: nova\n"
+
+msgctxt "Pattern title"
+msgid "Hero"
+msgstr "ส่วนเปิดหน้า"
+
+msgctxt "Pattern title"
+msgid "Studio statistics"
+msgstr "สตูดิโอในตัวเลข"
+
+msgctxt "Pattern title"
+msgid "Services grid"
+msgstr "ตารางบริการ"
+
+msgctxt "Pattern title"
+msgid "Projects grid"
+msgstr "ตารางผลงาน"
+
+msgctxt "Pattern title"
+msgid "Testimonials"
+msgstr "เสียงจากลูกค้า"
+
+msgctxt "Pattern title"
+msgid "Client logos"
+msgstr "โลโก้ลูกค้า"
+
+msgctxt "Pattern title"
+msgid "Frequently asked questions"
+msgstr "คำถามที่พบบ่อย"
+
+msgctxt "Pattern title"
+msgid "Call to action"
+msgstr "ชวนคุยเรื่องโครงการ"
+
+msgctxt "Pattern title"
+msgid "Latest posts"
+msgstr "บทความล่าสุด"
+
+msgctxt "Pattern title"
+msgid "Contact section"
+msgstr "ส่วนติดต่อ"
+
+msgctxt "Pattern title"
+msgid "About page"
+msgstr "หน้าเกี่ยวกับเรา"
+
+msgctxt "Pattern title"
+msgid "Services page"
+msgstr "หน้าบริการ"
+
+msgctxt "Pattern title"
+msgid "Contact page"
+msgstr "หน้าติดต่อ"
+
+msgid "Digital products built around people"
+msgstr "สร้างผลิตภัณฑ์ดิจิทัลโดยคำนึงถึงผู้ใช้"
+
+msgid "Nova Studio designs and builds websites and digital products from Bangkok."
+msgstr "Nova Studio คือสตูดิโอในกรุงเทพฯ ที่ออกแบบและพัฒนาเว็บไซต์และผลิตภัณฑ์ดิจิทัล"
+
+msgid "Explore our services"
+msgstr "ดูบริการของเรา"
+
+msgid "View our work"
+msgstr "ดูผลงานของเรา"
+
+msgid "Our studio in numbers"
+msgstr "สตูดิโอของเราในตัวเลข"
+
+msgid "12"
+msgstr "12"
+
+msgid "Years in practice"
+msgstr "ปีในสายงาน"
+
+msgid "48"
+msgstr "48"
+
+msgid "Projects delivered"
+msgstr "โครงการที่ส่งมอบแล้ว"
+
+msgid "16"
+msgstr "16"
+
+msgid "Industries served"
+msgstr "อุตสาหกรรมที่เราให้บริการ"
+
+msgid "8"
+msgstr "8"
+
+msgid "Team members"
+msgstr "สมาชิกในทีม"
+
+msgid "Our services"
+msgstr "บริการของเรา"
+
+msgid "Services will appear here when published."
+msgstr "บริการจะแสดงที่นี่เมื่อเผยแพร่แล้ว"
+
+msgid "Selected projects"
+msgstr "ผลงานคัดสรร"
+
+msgid "Projects will appear here when published."
+msgstr "ผลงานจะแสดงที่นี่เมื่อเผยแพร่แล้ว"
+
+msgid "What our clients say"
+msgstr "เสียงจากลูกค้าของเรา"
+
+msgid "Client testimonials will appear here when published."
+msgstr "ความคิดเห็นจากลูกค้าจะแสดงที่นี่เมื่อเผยแพร่แล้ว"
+
+msgid "Our clients"
+msgstr "ลูกค้าของเรา"
+
+msgid "Frequently asked questions"
+msgstr "คำถามที่พบบ่อย"
+
+msgid "How does a project start?"
+msgstr "เริ่มต้นโครงการอย่างไร?"
+
+msgid "We start with a conversation about your goals, audience, timeline, and budget."
+msgstr "เราเริ่มจากการพูดคุยเรื่องเป้าหมาย กลุ่มผู้ใช้ ระยะเวลา และงบประมาณของคุณ"
+
+msgid "Can you work with an existing website?"
+msgstr "ปรับปรุงเว็บไซต์ที่มีอยู่แล้วได้ไหม?"
+
+msgid "Yes. We review your current site and work with you to decide what to keep and what to improve."
+msgstr "ได้ เราจะประเมินเว็บไซต์ปัจจุบันและร่วมกันพิจารณาว่าควรเก็บหรือปรับปรุงส่วนใด"
+
+msgid "Do you offer support after launch?"
+msgstr "มีบริการดูแลหลังเปิดตัวไหม?"
+
+msgid "We can arrange ongoing support, maintenance, and training after launch."
+msgstr "เราสามารถจัดบริการช่วยเหลือ ดูแลระบบ และอบรมทีมหลังเปิดตัวได้"
+
+msgid "Tell us about your project"
+msgstr "เล่าให้เราฟังเกี่ยวกับโครงการของคุณ"
+
+msgid "Share what you have in mind and we can discuss the next steps."
+msgstr "บอกเราว่าคุณกำลังวางแผนอะไร แล้วมาคุยกันถึงขั้นตอนถัดไป"
+
+msgid "Contact us"
+msgstr "ติดต่อเรา"
+
+msgid "Latest posts"
+msgstr "บทความล่าสุด"
+
+msgid "New articles will appear here when published."
+msgstr "บทความใหม่จะแสดงที่นี่เมื่อเผยแพร่แล้ว"
+
+msgid "Contact Nova Studio"
+msgstr "ติดต่อ Nova Studio"
+
+msgid "Send us a message"
+msgstr "ส่งข้อความถึงเรา"
+
+msgid "Studio details"
+msgstr "ข้อมูลสตูดิโอ"
+
+msgid "+66 2 000 0000"
+msgstr "+66 2 000 0000"
+
+msgid "hello@example.com"
+msgstr "hello@example.com"
+
+msgid "Bangkok, Thailand"
+msgstr "กรุงเทพฯ ประเทศไทย"
+
+msgid "A digital studio in Bangkok"
+msgstr "ดิจิทัลสตูดิโอในกรุงเทพฯ"
+
+msgid "We work with organisations to understand what their customers need and build websites and products that meet those needs."
+msgstr "เราร่วมงานกับองค์กรเพื่อทำความเข้าใจความต้องการของลูกค้า แล้วออกแบบเว็บไซต์และผลิตภัณฑ์ที่ตอบโจทย์"
+
+msgid "Our team handles research, design, and development from the first conversation through launch."
+msgstr "ทีมของเราดูแลทั้งการวิจัย ออกแบบ และพัฒนา ตั้งแต่การพูดคุยครั้งแรกไปจนถึงวันเปิดตัว"
+
+msgid "Design and development services"
+msgstr "บริการออกแบบและพัฒนา"
+
+msgid "We help teams plan, design, and build websites and digital products, from an initial idea to an established service."
+msgstr "เราช่วยทีมของคุณวางแผน ออกแบบ และพัฒนาเว็บไซต์และผลิตภัณฑ์ดิจิทัล ตั้งแต่เริ่มต้นคิดไอเดียไปจนถึงการปรับปรุงบริการที่เปิดใช้งานแล้ว"
+
+msgid "Nova"
+msgstr "Nova"
+
+msgid "Contact"
+msgstr "ติดต่อ"
+
+msgid "Quick links"
+msgstr "ลิงก์ด่วน"
+
+msgid "Social"
+msgstr "โซเชียล"
+
+msgid "Glow"
+msgstr "เรืองแสง"
+
+msgid "Ghost Light"
+msgstr "ขอบโปร่งสำหรับพื้นเข้ม"
+
+msgid "Dark mode"
+msgstr "โหมดมืด"
+
+msgid "Thai"
+msgstr "ภาษาไทย"
+
+msgid "English"
+msgstr "ภาษาอังกฤษ"
+
+msgid "Pause animation"
+msgstr "หยุดเคลื่อนไหวชั่วคราว"
+
+msgid "Search"
+msgstr "ค้นหา"
+
+msgid "No results found."
+msgstr "ไม่พบผลลัพธ์"
+
+msgid "Page not found"
+msgstr "ไม่พบหน้านี้"
+
+msgid "Search for the page or return to the home page."
+msgstr "ลองค้นหาหน้าที่ต้องการ หรือกลับไปหน้าแรก"
+
+msgid "Back to home"
+msgstr "กลับหน้าแรก"
+
+msgid "Back to projects"
+msgstr "กลับไปหน้าผลงาน"
+
+msgid "Related posts"
+msgstr "บทความที่เกี่ยวข้อง"
+
+msgctxt "Pattern title"
+msgid "CTA ring"
+msgstr "กล่องชวนคุยพร้อมกรอบแสง"
+
+msgctxt "Pattern title"
+msgid "Hero night"
+msgstr "ส่วนเปิดหน้าโทนกลางคืน"
+
+msgctxt "Pattern title"
+msgid "Logo marquee"
+msgstr "แถบโลโก้ลูกค้าเลื่อนอัตโนมัติ"
+
+msgctxt "Pattern title"
+msgid "Process route"
+msgstr "เส้นทางขั้นตอนการทำงาน"
+
+msgctxt "Pattern title"
+msgid "Split section intro"
+msgstr "หัวข้อส่วนแบบแบ่งคอลัมน์"
+
+msgid "Direct channels"
+msgstr "ช่องทางติดต่อโดยตรง"
+
+msgid "We reply to every enquiry within one business day from our Sukhumvit studio."
+msgstr "ทีมงานสตูดิโอสุขุมวิทของเราตอบกลับทุกการติดต่อภายใน 1 วันทำการ"
+
+msgid "Phone:"
+msgstr "โทรศัพท์:"
+
+msgid "Email:"
+msgstr "อีเมล:"
+
+msgid "LINE:"
+msgstr "LINE:"
+
+msgid "Address:"
+msgstr "ที่อยู่:"
+
+msgid "Open in Google Maps"
+msgstr "เปิดแผนที่ Google Maps"
+
+msgid "Ready when you are"
+msgstr "พร้อมเริ่มไปด้วยกัน"
+
+msgid "Ready to ship your next digital product?"
+msgstr "พร้อมสร้างผลิตภัณฑ์ดิจิทัลชิ้นถัดไปของคุณหรือยัง?"
+
+msgid "Tell us what you are building and receive a practical roadmap tailored to your timeline and budget."
+msgstr "เล่าสิ่งที่คุณกำลังวางแผนให้เราฟัง เพื่อรับแนวทางการทำงานที่เหมาะกับกรอบเวลาและงบประมาณของคุณ"
+
+msgid "Book a consultation"
+msgstr "นัดปรึกษาฟรี"
+
+msgid "Prefer to talk? Call us at"
+msgstr "สะดวกคุยทางโทรศัพท์? โทรหาเราได้ที่"
+
+msgid "Start a conversation"
+msgstr "เริ่มต้นคุยกับเรา"
+
+msgid "Share what you have in mind and we can map out the timeline, architecture, and next steps together."
+msgstr "เล่าโจทย์ที่อยู่ในใจของคุณ แล้วมาวางแผนกรอบเวลา โครงสร้างระบบ และก้าวถัดไปร่วมกัน"
+
+msgid "Or call our Bangkok studio directly:"
+msgstr "หรือโทรติดต่อสตูดิโอกรุงเทพฯ โดยตรงที่:"
+
+msgid "Questions"
+msgstr "คำถามที่พบบ่อย"
+
+msgid "Clear answers on timelines, bilingual editing, pricing structure, and post-launch care."
+msgstr "คำตอบชัดเจนเรื่องระยะเวลา การแก้ไขเนื้อหาสองภาษา การแบ่งงวดชำระ และบริการดูแลหลังเปิดตัว"
+
+msgid "Ask us directly"
+msgstr "สอบถามทีมงานโดยตรง"
+
+msgid "How long does a typical website or product build take?"
+msgstr "การพัฒนาเว็บไซต์หรือผลิตภัณฑ์ดิจิทัลใช้เวลานานเท่าไหร่?"
+
+msgid "Most corporate websites launch in 4 to 6 weeks, covering discovery, UX/UI design, WordPress block theme engineering, performance testing, and team handover."
+msgstr "เว็บไซต์องค์กรทั่วไปใช้เวลาประมาณ 4–6 สัปดาห์ ครอบคลุมการวิเคราะห์โจทย์ ออกแบบ UX/UI พัฒนา Block Theme ทดสอบความเร็ว และอบรมส่งมอบทีมงาน"
+
+msgid "Can our team edit both Thai and English content without coding?"
+msgstr "ทีมของเราสามารถแก้ไขเนื้อหาทั้งภาษาไทยและอังกฤษเองได้โดยไม่ต้องเขียนโค้ดไหม?"
+
+msgid "Yes. Every site is built natively on the WordPress Block Editor with Polylang, so your team can update copy, media, and articles directly."
+msgstr "ได้แน่นอน ทุกเว็บไซต์พัฒนาด้วย WordPress Block Editor ร่วมกับ Polylang ทำให้ทีมของคุณปรับข้อความ เปลี่ยนภาพ และลงบทความเองได้ทันที"
+
+msgid "Can you work with an existing website or Figma design?"
+msgstr "สามารถปรับปรุงเว็บไซต์เดิมหรือพัฒนาต่อจากไฟล์ Figma ที่มีอยู่แล้วได้ไหม?"
+
+msgid "Yes. We review your current site or existing Figma system and collaborate with your team to upgrade performance, UX, and maintainability."
+msgstr "ได้ เราช่วยประเมินเว็บไซต์เดิมหรือระบบดีไซน์ใน Figma ที่มีอยู่ แล้วร่วมวางแผนยกระดับความเร็ว ประสบการณ์ผู้ใช้ และความสะดวกในการดูแลระยะยาว"
+
+msgid "How are project milestones billed?"
+msgstr "การชำระเงินแบ่งงวดตามความคืบหน้าอย่างไร?"
+
+msgid "Standard projects follow a 40 / 30 / 30 milestone schedule: project kickoff, design approval, and production launch."
+msgstr "โปรเจกต์ทั่วไปแบ่งชำระ 3 งวดในอัตรา 40 / 30 / 30 ได้แก่ เริ่มต้นโครงการ อนุมัติแบบดีไซน์ และวันส่งมอบเปิดใช้งานจริง"
+
+msgid "We offer monthly care plans covering security updates, automated backups, uptime monitoring, and iterative improvements."
+msgstr "เรามีแพ็กเกจดูแลรายเดือนครอบคลุมการอัปเดตความปลอดภัย สำรองข้อมูลอัตโนมัติ เฝ้าระวังการทำงานของระบบ และปรับปรุงประสิทธิภาพอย่างต่อเนื่อง"
+
+msgid "Booking new projects for Q1 2027"
+msgstr "เปิดรับโปรเจกต์ใหม่ ไตรมาส 1/2027"
+
+msgid "Digital products engineered to %s"
+msgstr "ออกแบบผลิตภัณฑ์ดิจิทัลที่พาธุรกิจ%s"
+
+msgid "move fast"
+msgstr "พุ่งไปข้างหน้า"
+
+msgid "Nova Studio is a Bangkok digital product studio turning complex business goals into crisp, high-speed websites and apps."
+msgstr "Nova Studio คือดิจิทัลสตูดิโอในกรุงเทพฯ ที่เปลี่ยนโจทย์ธุรกิจซับซ้อนให้กลายเป็นเว็บไซต์และแอปพลิเคชันที่เรียบคม รวดเร็ว และวัดผลได้จริง"
+
+msgid "Start a project"
+msgstr "เริ่มต้นคุยโปรเจกต์"
+
+msgid "Bangkok skyline and Nova Studio digital product preview"
+msgstr "ภาพเส้นขอบฟ้ากรุงเทพฯ ยามค่ำและตัวอย่างผลิตภัณฑ์ดิจิทัลของ Nova Studio"
+
+msgid "+42% conversion · Siam Retail"
+msgstr "+42% อัตราการสั่งซื้อ · Siam Retail"
+
+msgid "Bangkok digital product studio"
+msgstr "ดิจิทัลสตูดิโอในกรุงเทพฯ"
+
+msgid "Digital products built %s"
+msgstr "ผลิตภัณฑ์ดิจิทัลที่ออกแบบ%s"
+
+msgid "around people"
+msgstr "โดยยึดผู้ใช้เป็นศูนย์กลาง"
+
+msgid "Nova Studio product showcase"
+msgstr "ตัวอย่างผลงานออกแบบผลิตภัณฑ์ดิจิทัลของ Nova Studio"
+
+msgid "Journal"
+msgstr "บทความและมุมมอง"
+
+msgid "Practical notes on web architecture, bilingual UX, and Core Web Vitals from our studio team."
+msgstr "บันทึกประสบการณ์จริงด้านสถาปัตยกรรมเว็บ การออกแบบสองภาษา และการปรับแต่ง Core Web Vitals จากทีมงานของเรา"
+
+msgid "Read all articles"
+msgstr "อ่านบทความทั้งหมด"
+
+msgid "Siam Retail"
+msgstr "Siam Retail"
+
+msgid "Aroka Health"
+msgstr "Aroka Health"
+
+msgid "Khao Yai Eco"
+msgstr "Khao Yai Eco"
+
+msgid "FinFlow"
+msgstr "FinFlow"
+
+msgid "Mekong Logistics"
+msgstr "Mekong Logistics"
+
+msgid "Chao Phraya Energy"
+msgstr "Chao Phraya Energy"
+
+msgid "Lumphini Capital"
+msgstr "Lumphini Capital"
+
+msgid "Sathorn BioLabs"
+msgstr "Sathorn BioLabs"
+
+msgid "About Nova Studio"
+msgstr "เกี่ยวกับ Nova Studio"
+
+msgid "A Bangkok studio built on %s"
+msgstr "สตูดิโอในกรุงเทพฯ ที่ยืนหยัดด้วย%s"
+
+msgid "precision and craft"
+msgstr "ความประณีตและแม่นยำ"
+
+msgid "We partner directly with founders and product teams to ship fast, resilient websites and digital products."
+msgstr "เราทำงานเคียงข้างผู้ก่อตั้งและทีมผลิตภัณฑ์ เพื่อส่งมอบเว็บไซต์และซอฟต์แวร์ที่รวดเร็ว แข็งแรง และดูแลระยะยาวได้จริง"
+
+msgid "Our story"
+msgstr "เรื่องราวของเรา"
+
+msgid "Nova Studio workspace in Bangkok"
+msgstr "บรรยากาศสตูดิโอทำงานของ Nova Studio ในกรุงเทพฯ"
+
+msgid "Sukhumvit, Bangkok · Est. 2019"
+msgstr "สุขุมวิท กรุงเทพฯ · ก่อตั้งปี 2019"
+
+msgid "Principles"
+msgstr "หลักการทำงาน"
+
+msgid "How we think about digital craft"
+msgstr "วิธีคิดเบื้องหลังทุกชิ้นงานดิจิทัล"
+
+msgid "Three non-negotiable standards that guide every prototype, line of code, and handover."
+msgstr "สามมาตรฐานที่เราไม่ประนีประนอม ตั้งแต่วันร่างต้นแบบ เขียนโค้ด ไปจนถึงวันส่งมอบระบบ"
+
+msgid "1.2s"
+msgstr "1.2 วิ"
+
+msgid "Speed as a design material"
+msgstr "ความเร็วคือหัวใจของงานดีไซน์"
+
+msgid "We budget performance from wireframe stage so every page loads crisp on Bangkok mobile networks."
+msgstr "เรากำหนดงบประมาณด้านความเร็วตั้งแต่ขั้น Wireframe เพื่อให้ทุกหน้าเว็บเปิดติดทันใจบนเครือข่ายมือถือ"
+
+msgid "\"Clarity beats ornament on every screen.\""
+msgstr "\"ความชัดเจนชนะการตกแต่งเกินจำเป็นในทุกหน้าจอ\""
+
+msgid "Restraint with intent"
+msgstr "เรียบคมอย่างมีเป้าหมาย"
+
+msgid "Bilingual Thai and English typography balanced for legibility, contrast, and calm decision-making."
+msgstr "จัดวางไทโปกราฟีไทย-อังกฤษและคู่สีที่อ่านสบายตา ช่วยให้ผู้ใช้งานตัดสินใจได้อย่างมั่นใจ"
+
+msgid "ZERO VENDOR LOCK-IN"
+msgstr "อิสระจากการผูกมัด"
+
+msgid "Built for your team to own"
+msgstr "ส่งมอบระบบที่ทีมคุณเป็นเจ้าของจริง"
+
+msgid "Open-source WordPress architecture, documented blocks, and hands-on training so you never wait on tickets."
+msgstr "พัฒนาบนสถาปัตยกรรม WordPress มาตรฐานเปิด พร้อมคู่มือบล็อกและการอบรม ให้ทีมคุณแก้ไขเองได้โดยไม่ต้องรอคิว"
+
+msgid "Studio culture"
+msgstr "วัฒนธรรมการทำงาน"
+
+msgid "Small senior squads, zero handoff drift"
+msgstr "ทีมขนาดกะทัดรัดระดับซีเนียร์ สื่อสารตรงไม่ตกหล่น"
+
+msgid "Every engagement is led directly by the designers and engineers building the product—no account-layer telephone game and no bloated agencies."
+msgstr "ทุกโปรเจกต์ดูแลโดยดีไซเนอร์และวิศวกรที่ลงมือทำจริงโดยตรง ไม่มีชั้นสื่อสารซ้ำซ้อนหรือความล่าช้าแบบเอเจนซีขนาดใหญ่"
+
+msgid "We run focused weekly demos in Thai or English, ship staging links early, and keep every decision documented."
+msgstr "เราอัปเดตงานผ่านเดโมรายสัปดาห์ทั้งภาษาไทยและอังกฤษ เปิดลิงก์ทดสอบตั้งแต่เนิ่นๆ และบันทึกทุกการตัดสินใจไว้อย่างชัดเจน"
+
+msgid "Let us map out your %s"
+msgstr "มาวางแผนโปรเจกต์%sไปด้วยกัน"
+
+msgid "next launch"
+msgstr "เปิดตัวครั้งถัดไป"
+
+msgid "Planning a new website, app, or brand system? Send us a brief and we will respond within one business day."
+msgstr "กำลังวางแผนทำเว็บไซต์ใหม่ แอปพลิเคชัน หรือรีแบรนด์? ส่งรายละเอียดเบื้องต้นมาให้เรา ทีมงานจะติดต่อกลับภายใน 1 วันทำการ"
+
+msgid "Services"
+msgstr "บริการของเรา"
+
+msgid "Design and engineering %s"
+msgstr "ออกแบบและพัฒนา%s"
+
+msgid "end to end"
+msgstr "ครบจบในทีมเดียว"
+
+msgid "Engagement guides"
+msgstr "กรอบงบประมาณเบื้องต้น"
+
+msgid "Transparent starting ranges"
+msgstr "ราคาเริ่มต้นที่ชัดเจน โปร่งใส"
+
+msgid "Every proposal is scoped to your exact deliverables, with fixed milestones and zero hidden retainers."
+msgstr "ทุกใบเสนอราคาคำนวณตามขอบเขตงานจริง แบ่งงวดชัดเจน และไม่มีค่าใช้จ่ายแอบแฝง"
+
+msgid "4–6 weeks"
+msgstr "4–6 สัปดาห์"
+
+msgid "Corporate Web & Brand"
+msgstr "เว็บไซต์องค์กรและแบรนด์"
+
+msgid "From THB 45,000"
+msgstr "เริ่มต้น 45,000 บาท"
+
+msgid "Bilingual block theme, brand alignment, technical SEO setup, and full editor training."
+msgstr "พัฒนา Block Theme สองภาษา ปรับภาพลักษณ์แบรนด์ ตั้งค่า SEO เชิงเทคนิค พร้อมอบรมการใช้งานครบทีม"
+
+msgid "Request scope"
+msgstr "ขอรายละเอียดขอบเขตงาน"
+
+msgid "8–12 weeks"
+msgstr "8–12 สัปดาห์"
+
+msgid "Product & Mobile App"
+msgstr "ผลิตภัณฑ์ดิจิทัลและแอปมือถือ"
+
+msgid "From THB 120,000"
+msgstr "เริ่มต้น 120,000 บาท"
+
+msgid "Clickable UX prototypes, iOS/Android or web app build, API integration, and store launch."
+msgstr "ออกแบบต้นแบบ UX ที่กดทดลองได้ พัฒนาแอป iOS/Android หรือเว็บแอป เชื่อมต่อ API และดูแลการนำขึ้นสโตร์"
+
+msgid "Start discovery"
+msgstr "เริ่มต้นวิเคราะห์โจทย์"
+
+msgid "Monthly retainer"
+msgstr "ดูแลรายเดือน"
+
+msgid "Growth, SEO & Care"
+msgstr "การเติบโต SEO และดูแลระบบ"
+
+msgid "From THB 25,000/mo"
+msgstr "เริ่มต้น 25,000 บาท/เดือน"
+
+msgid "Ongoing conversion optimization, bilingual content SEO, backups, and security updates."
+msgstr "ปรับแต่งอัตรา Conversion ทำคอนเทนต์ SEO สองภาษา สำรองข้อมูลอัตโนมัติ และอัปเดตความปลอดภัยอย่างต่อเนื่อง"
+
+msgid "Explore retainers"
+msgstr "ดูแพ็กเกจดูแลรายเดือน"
+
+msgid "Process"
+msgstr "ขั้นตอนการทำงาน"
+
+msgid "From kickoff to launch, on rails"
+msgstr "จากวันเริ่มต้นถึงวันเปิดตัว ตรงเวลาทุกรายละเอียด"
+
+msgid "Four predictable stations with clear milestones, staging previews, and zero guesswork."
+msgstr "สี่สถานีการทำงานที่ชัดเจน มีจุดตรวจรับทุกช่วง พร้อมลิงก์ทดสอบให้ติดตามความคืบหน้าได้ตลอด"
+
+msgid "01"
+msgstr "01"
+
+msgid "Discover"
+msgstr "สำรวจ"
+
+msgid "Map customer journeys, content structure, and measurable business goals before drawing a single screen."
+msgstr "วิเคราะห์เส้นทางผู้ใช้ โครงสร้างเนื้อหา และตัวชี้วัดธุรกิจให้ชัดเจนก่อนเริ่มออกแบบหน้าจอแรก"
+
+msgid "02"
+msgstr "02"
+
+msgid "Design"
+msgstr "ออกแบบ"
+
+msgid "Build interactive prototypes and bilingual Thai-English systems calibrated for contrast and speed."
+msgstr "สร้างต้นแบบอินเทอร์แอ็กทีฟและระบบดีไซน์สองภาษาไทย-อังกฤษที่คมชัด อ่านง่าย และโหลดไว"
+
+msgid "03"
+msgstr "03"
+
+msgid "Build"
+msgstr "พัฒนา"
+
+msgid "Ship lean, standards-driven WordPress and app code tested for accessibility, security, and Core Web Vitals."
+msgstr "พัฒนาโค้ด WordPress และแอปพลิเคชันตามมาตรฐานสมัยใหม่ ผ่านการทดสอบความปลอดภัย การเข้าถึง และ Core Web Vitals"
+
+msgid "04"
+msgstr "04"
+
+msgid "Grow"
+msgstr "เติบโต"
+
+msgid "Train your editors, monitor real-user metrics, and iterate on conversion after go-live."
+msgstr "อบรมทีมงานของคุณ ติดตามข้อมูลผู้ใช้จริง และต่อยอดฟีเจอร์เพื่อเพิ่มผลลัพธ์อย่างต่อเนื่องหลังเปิดใช้งาน"
+
+msgid "Case studies"
+msgstr "กรณีศึกษา"
+
+msgid "Shipped platforms, storefronts, and apps built with measurable business outcomes."
+msgstr "แพลตฟอร์ม ร้านค้าออนไลน์ และแอปพลิเคชันที่ส่งมอบจริงพร้อมผลลัพธ์ทางธุรกิจที่วัดได้"
+
+msgid "View all projects"
+msgstr "ดูผลงานทั้งหมด"
+
+msgid "Capabilities"
+msgstr "ความเชี่ยวชาญ"
+
+msgid "From brand positioning and interface design to production engineering and measurable growth."
+msgstr "ครอบคลุมตั้งแต่การวางตำแหน่งแบรนด์ ออกแบบประสบการณ์ผู้ใช้ พัฒนาระบบจริง ไปจนถึงการเติบโตทางการตลาด"
+
+msgid "Explore service →"
+msgstr "ดูรายละเอียด →"
+
+msgid "Section label"
+msgstr "หัวข้อย่อย"
+
+msgid "Sharp headline that frames the section"
+msgstr "พาดหัวคมชัดที่สรุปประเด็นหลักของส่วนนี้"
+
+msgid "Use this asymmetric split intro to pair a concise heading on the left with supporting context and an optional action on the right."
+msgstr "ใช้เลย์เอาต์แบ่งคอลัมน์นี้เพื่อจับคู่หัวข้อกระชับทางซ้ายกับคำอธิบายและปุ่มดำเนินการทางขวา"
+
+msgid "Learn more"
+msgstr "ดูเพิ่มเติม"
+
+msgid "120+"
+msgstr "120+"
+
+msgid "98%"
+msgstr "98%"
+
+msgid "Client retention"
+msgstr "อัตราการกลับมาใช้บริการซ้ำ"
+
+msgid "7 years"
+msgstr "7 ปี"
+
+msgid "95+"
+msgstr "95+"
+
+msgid "Lighthouse score"
+msgstr "คะแนนความเร็ว Lighthouse"
+
+msgid "Client voices"
+msgstr "เสียงจากลูกค้า"
+
+msgid "Long-term partnerships with founders, product teams, and marketing leaders across Thailand."
+msgstr "ความไว้วางใจระยะยาวจากผู้ก่อตั้ง ทีมผลิตภัณฑ์ และผู้นำด้านการตลาดในหลากหลายอุตสาหกรรม"

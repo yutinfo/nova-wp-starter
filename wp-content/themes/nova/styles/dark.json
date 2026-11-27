@@ -1,0 +1,76 @@
+{
+  "$schema": "https://schemas.wp.org/wp/7.0/theme.json",
+  "version": 3,
+  "title": "Dark",
+  "settings": {
+    "color": {
+      "palette": [
+        {
+          "slug": "base",
+          "name": "Base",
+          "color": "#060A18"
+        },
+        {
+          "slug": "base-2",
+          "name": "Tinted Base",
+          "color": "#0E1530"
+        },
+        {
+          "slug": "contrast",
+          "name": "Contrast",
+          "color": "#E8EDFF"
+        },
+        {
+          "slug": "contrast-2",
+          "name": "Muted Text",
+          "color": "#9DB6FF"
+        },
+        {
+          "slug": "primary",
+          "name": "Primary",
+          "color": "#9DB6FF"
+        },
+        {
+          "slug": "primary-dark",
+          "name": "Primary Dark",
+          "color": "#C4D2FF"
+        },
+        {
+          "slug": "accent",
+          "name": "Accent",
+          "color": "#FFB224"
+        },
+        {
+          "slug": "outline",
+          "name": "Outline",
+          "color": "#2B385B"
+        },
+        {
+          "slug": "night",
+          "name": "Night",
+          "color": "#060A18"
+        },
+        {
+          "slug": "night-2",
+          "name": "Night Surface",
+          "color": "#0E1530"
+        },
+        {
+          "slug": "glow",
+          "name": "Glow",
+          "color": "#9DB6FF"
+        }
+      ]
+    },
+    "custom": {
+      "color-scheme": "dark",
+      "on-primary": "#060A18"
+    }
+  },
+  "styles": {
+    "color": {
+      "background": "var:preset|color|base",
+      "text": "var:preset|color|contrast"
+    }
+  }
+}
