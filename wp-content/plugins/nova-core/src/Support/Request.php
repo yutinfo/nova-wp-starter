@@ -84,9 +84,15 @@ final class Request {
 
 		$ip_bin     = inet_pton( $ip );
 		$subnet_bin = inet_pton( $subnet );
-		$bits       = (int) $bits;
 
 		if ( false === $ip_bin || false === $subnet_bin || strlen( $ip_bin ) !== strlen( $subnet_bin ) ) {
+			return false;
+		}
+
+		// Reject malformed prefixes instead of casting them to 0 (which would trust everything).
+		$max_bits = 8 * strlen( $ip_bin );
+		$bits     = filter_var( $bits, FILTER_VALIDATE_INT, [ 'options' => [ 'min_range' => 1, 'max_range' => $max_bits ] ] );
+		if ( false === $bits ) {
 			return false;
 		}
 

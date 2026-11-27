@@ -1,7 +1,7 @@
 # Roadmap — replace freemium plugins with our own (nova-core modules)
 
 Goal: fewer plugins, no upsell banners, lighter site. Each item becomes a module in `wp-content/plugins/nova-core/src/`, behind a feature filter `nova_core_feature_<name>` like the hardening features, with its own settings section under **Settings → Nova**.
-Status: **planned** (agreed 2026-11-27). Do the visual redesign first.
+Status: **done** (2026-11-28) — all five built as nova-core modules (Images, LoginGuard, Consent, Seo, ActivityLog) plus PageCache, Performance, FormShield and Csp; replaced plugins removed by `scripts/setup.sh`. See `docs/DECISIONS.md` for what changed versus this plan (e.g. WebP instead of AVIF, hash-based CSP).
 
 | # | Replaces | Module | Size | Order |
 |---|---|---|---|---|

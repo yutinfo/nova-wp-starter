@@ -17,6 +17,7 @@ services:
       - ./wp-content/plugins/nova-core:/var/www/html/wp-content/plugins/nova-core:ro
       - ./docker/php.ini:/usr/local/etc/php/conf.d/zz-site.ini:ro
       - ./docker/php-production.ini:/usr/local/etc/php/conf.d/zz-site-production.ini:ro
+      - ./docker/wordpress/remoteip-production.conf:/etc/apache2/conf-enabled/zz-remoteip.conf:ro
     logging:
       driver: json-file
       options: { max-size: "10m", max-file: "5" }

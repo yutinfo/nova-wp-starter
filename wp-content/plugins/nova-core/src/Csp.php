@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 namespace Nova\Core;
 
+use Nova\Core\Support\RateLimiter;
 use Nova\Core\Support\Request;
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -35,10 +36,41 @@ final class Csp {
 	private const RATE_PER_HOUR    = 30;
 	private const EXECUTABLE_TYPES = [ '', 'text/javascript', 'application/javascript', 'module', 'importmap', 'speculationrules' ];
 
+	/**
+	 * Inline scripts printed through WordPress' script APIs during this request (trimmed source => true).
+	 * Only these get a hash: markup injected by a bug/XSS elsewhere stays blocked.
+	 *
+	 * @var array<string, true>
+	 */
+	private static array $trusted = [];
+
 	public function register(): void {
 		add_filter( 'rest_jsonp_enabled', '__return_false' );
 		add_action( 'rest_api_init', [ $this, 'register_report_route' ] );
 		add_action( 'template_redirect', [ $this, 'start_buffer' ], PHP_INT_MIN );
+		// wp_get_inline_script_tag() (wp_add_inline_script, script modules import map, speculation
+		// rules, wp_print_inline_script_tag) passes the script source to this filter.
+		add_filter( 'wp_inline_script_attributes', [ $this, 'trust_inline_script' ], PHP_INT_MAX, 2 );
+	}
+
+	/**
+	 * @param array<string, mixed> $attributes
+	 * @return array<string, mixed>
+	 */
+	public function trust_inline_script( array $attributes, string $javascript = '' ): array {
+		self::trust( $javascript );
+
+		return $attributes;
+	}
+
+	/**
+	 * Mark an inline script source as trusted (for code that must print a <script> without the WP helpers).
+	 */
+	public static function trust( string $javascript ): void {
+		$key = trim( $javascript );
+		if ( '' !== $key ) {
+			self::$trusted[ $key ] = true;
+		}
 	}
 
 	public static function mode(): string {
@@ -93,6 +125,11 @@ final class Csp {
 			$text = $tags->get_modifiable_text();
 			if ( '' === $text ) {
 				continue; // Truly empty scripts never execute; whitespace-only ones do and are checked.
+			}
+
+			$trimmed = trim( $text );
+			if ( '' !== $trimmed && ! isset( self::$trusted[ $trimmed ] ) ) {
+				continue; // Not printed by WordPress' script APIs: leave it blocked.
 			}
 
 			$hashes[] = base64_encode( hash( 'sha256', $text, true ) );
@@ -173,12 +210,9 @@ final class Csp {
 	 * Store a capped, rate-limited sample of violations in the object cache (Redis), never the DB.
 	 */
 	public function receive_report( \WP_REST_Request $request ): \WP_REST_Response {
-		$ip_key = 'nova_csp_rate_' . Request::ip_hash();
-		$count  = (int) get_transient( $ip_key );
-		if ( $count >= self::RATE_PER_HOUR ) {
+		if ( RateLimiter::hit( 'csp:' . Request::ip_hash(), HOUR_IN_SECONDS ) > self::RATE_PER_HOUR ) {
 			return new \WP_REST_Response( null, 204 );
 		}
-		set_transient( $ip_key, $count + 1, HOUR_IN_SECONDS );
 
 		$body = json_decode( (string) $request->get_body(), true );
 		if ( ! is_array( $body ) ) {
