@@ -1,0 +1,88 @@
+name: wp-company
+
+services:
+  db:
+    image: mariadb:11.4
+    restart: unless-stopped
+    environment:
+      MARIADB_DATABASE: ${DB_NAME}
+      MARIADB_USER: ${DB_USER}
+      MARIADB_PASSWORD: ${DB_PASSWORD}
+      MARIADB_ROOT_PASSWORD: ${DB_ROOT_PASSWORD}
+    volumes:
+      - db_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+
+  wordpress:
+    image: wordpress:7.1.5-php8.4-apache
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_started
+    ports:
+      - "${WP_PORT:-8080}:80"
+    environment:
+      WORDPRESS_DB_HOST: db
+      WORDPRESS_DB_NAME: ${DB_NAME}
+      WORDPRESS_DB_USER: ${DB_USER}
+      WORDPRESS_DB_PASSWORD: ${DB_PASSWORD}
+      WORDPRESS_CONFIG_EXTRA: |
+        define('WP_ENVIRONMENT_TYPE', '${WP_ENV:-local}');
+        define('WP_REDIS_HOST', 'redis');
+        define('DISALLOW_FILE_EDIT', true);
+        define('WP_POST_REVISIONS', 10);
+        define('SMTP_HOST', 'mailpit');
+        define('SMTP_PORT', 1025);
+    volumes:
+      - wp_core:/var/www/html
+      - ./wp-content/themes/nova:/var/www/html/wp-content/themes/nova
+      - ./wp-content/plugins/nova-core:/var/www/html/wp-content/plugins/nova-core
+      - ./docker/php.ini:/usr/local/etc/php/conf.d/zz-site.ini:ro
+
+  wpcli:
+    image: wordpress:cli
+    profiles: ["tools"]
+    user: "33:33"
+    depends_on:
+      - wordpress
+    environment:
+      WORDPRESS_DB_HOST: db
+      WORDPRESS_DB_NAME: ${DB_NAME}
+      WORDPRESS_DB_USER: ${DB_USER}
+      WORDPRESS_DB_PASSWORD: ${DB_PASSWORD}
+      HOME: /tmp
+    volumes:
+      - wp_core:/var/www/html
+      - ./wp-content/themes/nova:/var/www/html/wp-content/themes/nova
+      - ./wp-content/plugins/nova-core:/var/www/html/wp-content/plugins/nova-core
+      - ./scripts:/scripts:ro
+      - ./content:/content:ro
+
+  mailpit:
+    image: axllent/mailpit:latest
+    restart: unless-stopped
+    ports:
+      - "${MAIL_UI_PORT:-8025}:8025"
+
+  phpmyadmin:
+    image: phpmyadmin:5
+    profiles: ["tools"]
+    depends_on: [db]
+    ports:
+      - "${PMA_PORT:-8081}:80"
+    environment:
+      PMA_HOST: db
+
+volumes:
+  db_data:
+  wp_core:

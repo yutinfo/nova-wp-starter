@@ -1,0 +1,6 @@
+.env
+.codex-runs/
+.agy-runs/
+tasks/shots-*/
+node_modules/
+*.log
