@@ -96,7 +96,7 @@ for s in db redis; do
   [[ -z "$p" ]] && ok "$s not published to the host" || bad "$s published: $p"
 done
 wp_bind="$(docker compose port wordpress 80 2>/dev/null)"
-[[ "$wp_bind" == 127.0.0.1:* ]] && ok "web bound to localhost ($wp_bind)" || warn "web bound to $wp_bind"
+[[ "$wp_bind" == 127.0.0.1:* || "$wp_bind" == "[::1]:"* ]] && ok "web bound to loopback ($wp_bind)" || warn "web bound to $wp_bind"
 
 echo "== Login lockout (LoginGuard) — uses 6 bad logins from this IP, then clears"
 last=""

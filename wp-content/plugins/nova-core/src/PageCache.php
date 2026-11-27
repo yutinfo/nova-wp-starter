@@ -12,11 +12,15 @@ if ( ! defined( 'ABSPATH' ) ) {
 final class PageCache {
 	private const SLUG = 'nova-performance';
 	private const PURGE_ACTION = 'nova_page_cache_purge';
-	private const POST_TYPES = [ 'wp_template', 'wp_template_part', 'wp_global_styles', 'wp_navigation', 'wp_block', 'wpcf7_contact_form' ];
+	private const POST_TYPES = [
+		'wp_template', 'wp_template_part', 'wp_global_styles', 'wp_navigation', 'wp_block',
+		'wpcf7_contact_form', 'nova_testimonial', 'polylang_mo',
+	];
 	private const OPTIONS = [
 		'blogname', 'blogdescription', 'show_on_front', 'page_on_front', 'page_for_posts',
 		'permalink_structure', 'polylang', 'site_icon', 'WPLANG', 'home', 'siteurl',
 	];
+	private const NOVA_OPTIONS = [ 'nova_company', 'nova_seo', 'nova_privacy', 'nova_security' ];
 	private const DROP_IN_MARKER = 'Plugin Name: Nova page cache';
 
 	private bool $purge_pending = false;
@@ -29,9 +33,16 @@ final class PageCache {
 		add_action( 'deleted_post', [ $this, 'post_changed' ], 10, 2 );
 		add_action( 'trashed_post', [ $this, 'post_changed' ] );
 
-		foreach ( [ 'edited_term', 'created_term', 'delete_term', 'wp_update_nav_menu', 'switch_theme',
-			'activated_plugin', 'deactivated_plugin', 'upgrader_process_complete', 'customize_save_after', self::PURGE_ACTION ] as $event ) {
+		foreach ( [ 'edit_attachment', 'set_object_terms', 'edited_term', 'created_term', 'delete_term',
+			'wp_update_nav_menu', 'switch_theme', 'activated_plugin', 'deactivated_plugin',
+			'upgrader_process_complete', 'customize_save_after', self::PURGE_ACTION ] as $event ) {
 			add_action( $event, [ $this, 'schedule_purge' ], 10, 0 );
+		}
+		foreach ( [ 'added_post_meta', 'updated_post_meta', 'deleted_post_meta' ] as $event ) {
+			add_action( $event, [ $this, 'post_meta_changed' ], 10, 3 );
+		}
+		foreach ( self::NOVA_OPTIONS as $option ) {
+			add_action( 'update_option_' . $option, [ $this, 'schedule_purge' ], 10, 0 );
 		}
 		foreach ( [ 'updated_option', 'added_option', 'deleted_option' ] as $event ) {
 			add_action( $event, [ $this, 'option_changed' ] );
@@ -61,6 +72,12 @@ final class PageCache {
 			return;
 		}
 		if ( in_array( $post->post_type, self::POST_TYPES, true ) || get_post_type_object( $post->post_type )?->public ) {
+			$this->schedule_purge();
+		}
+	}
+
+	public function post_meta_changed( mixed $meta_id, int $post_id, string $meta_key ): void {
+		if ( in_array( $meta_key, Meta::ALLOWED_KEYS, true ) || str_starts_with( $meta_key, '_nova_seo_' ) ) {
 			$this->schedule_purge();
 		}
 	}
@@ -158,16 +175,33 @@ final class PageCache {
 	}
 
 	public function add_toolbar_node( \WP_Admin_Bar $bar ): void {
-		if ( current_user_can( 'manage_options' ) ) {
-			$bar->add_node( [
-				'id'    => 'nova-page-cache-purge',
-				'title' => esc_html__( 'Purge page cache', 'nova-core' ),
-				'href'  => wp_nonce_url( admin_url( 'admin-post.php?action=' . self::PURGE_ACTION ), self::PURGE_ACTION ),
-			] );
+		if ( ! current_user_can( 'manage_options' ) ) {
+			return;
 		}
+		$form = sprintf(
+			'<form method="post" action="%1$s" style="display:inline;margin:0;padding:0;">'
+			. '<input type="hidden" name="action" value="%2$s">'
+			. '%3$s'
+			. '<button type="submit" style="background:none;border:0;color:inherit;font:inherit;line-height:inherit;padding:0;cursor:pointer;">%4$s</button>'
+			. '</form>',
+			esc_url( admin_url( 'admin-post.php' ) ),
+			esc_attr( self::PURGE_ACTION ),
+			wp_nonce_field( self::PURGE_ACTION, '_wpnonce', true, false ),
+			esc_html__( 'Purge page cache', 'nova-core' )
+		);
+		$bar->add_node( [
+			'id'    => 'nova-page-cache-purge',
+			'title' => $form,
+		] );
 	}
 
 	public function handle_purge(): void {
+		if ( 'POST' !== strtoupper( (string) ( $_SERVER['REQUEST_METHOD'] ?? '' ) ) ) {
+			if ( ! headers_sent() ) {
+				header( 'Allow: POST' );
+			}
+			wp_die( esc_html__( 'Method Not Allowed.', 'nova-core' ), '', [ 'response' => 405 ] );
+		}
 		if ( ! current_user_can( 'manage_options' ) ) {
 			wp_die( esc_html__( 'You do not have permission to manage the page cache.', 'nova-core' ), '', [ 'response' => 403 ] );
 		}
@@ -204,9 +238,15 @@ final class PageCache {
 			\WP_CLI::error( 'A foreign advanced-cache.php is installed. Use --force to replace it.' );
 			return;
 		}
-		$temp = tempnam( WP_CONTENT_DIR, 'nova-cache-' );
+		$content_dir = realpath( WP_CONTENT_DIR );
+		$temp        = tempnam( WP_CONTENT_DIR, 'nova-cache-' );
 		if ( false === $temp ) {
 			\WP_CLI::error( 'Could not create a temporary drop-in file.' );
+			return;
+		}
+		if ( false === $content_dir || realpath( dirname( $temp ) ) !== $content_dir ) {
+			unlink( $temp );
+			\WP_CLI::error( 'Could not create a temporary drop-in file inside wp-content.' );
 			return;
 		}
 		$installed = false;
@@ -259,7 +299,10 @@ final class PageCache {
 
 	private static function foreign_drop_in(): bool {
 		$target = self::destination();
-		if ( ! file_exists( $target ) && ! is_link( $target ) ) {
+		if ( is_link( $target ) ) {
+			return true;
+		}
+		if ( ! file_exists( $target ) ) {
 			return false;
 		}
 		$header = is_file( $target ) && is_readable( $target ) ? file_get_contents( $target, false, null, 0, 1024 ) : false;

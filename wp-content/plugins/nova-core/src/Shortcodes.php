@@ -55,6 +55,9 @@ final class Shortcodes {
 			&& 'wpcf7_contact_form' === get_post_type( $form_id )
 			&& 'publish' === get_post_status( $form_id )
 		) {
+			if ( function_exists( 'wpcf7_enqueue_scripts' ) ) {
+				wpcf7_enqueue_scripts();
+			}
 			return do_shortcode( sprintf( '[contact-form-7 id="%d"]', $form_id ) );
 		}
 

@@ -152,17 +152,43 @@ add_filter('wp_content_img_tag', static function (string $image): string {
     }
 
     $tags = new WP_HTML_Tag_Processor($image);
-    if ($tags->next_tag('img') && !$tags->has_class('nova-hero-image')) {
+    if (
+        $tags->next_tag('img')
+        && $tags->get_attribute('fetchpriority') !== 'high'
+        && !$tags->has_class('nova-hero-image')
+        && !$tags->has_class('nova-feature-image')
+        && !$tags->has_class('custom-logo')
+    ) {
         $tags->set_attribute('loading', 'lazy');
         $tags->remove_attribute('fetchpriority');
     }
     return $tags->get_updated_html();
 });
 
-add_filter('wp_get_attachment_image_attributes', static function (array $attributes): array {
-    if (!is_admin() && !is_feed() && !(defined('REST_REQUEST') && REST_REQUEST)) {
-        $attributes['loading'] = 'lazy';
-        unset($attributes['fetchpriority']);
+add_filter('wp_get_attachment_image_attributes', static function (array $attributes, mixed $attachment = null): array {
+    if (is_admin() || is_feed() || (defined('REST_REQUEST') && REST_REQUEST)) {
+        return $attributes;
     }
+    if (($attributes['fetchpriority'] ?? '') === 'high') {
+        return $attributes;
+    }
+
+    $classes = preg_split('/\s+/', trim((string) ($attributes['class'] ?? ''))) ?: [];
+    if (
+        in_array('custom-logo', $classes, true)
+        || in_array('nova-hero-image', $classes, true)
+        || in_array('nova-feature-image', $classes, true)
+    ) {
+        return $attributes;
+    }
+    if (in_array('wp-post-image', $classes, true) && is_singular() && is_main_query()) {
+        $featured_id = (int) get_post_thumbnail_id(get_queried_object_id());
+        if ($featured_id === 0 || ($attachment instanceof WP_Post && (int) $attachment->ID === $featured_id)) {
+            return $attributes;
+        }
+    }
+
+    $attributes['loading'] = 'lazy';
+    unset($attributes['fetchpriority']);
     return $attributes;
-});
+}, 10, 2);

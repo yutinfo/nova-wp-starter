@@ -61,7 +61,16 @@ final class Seo {
 
 	public function canonical_override( string $url, \WP_Post $post ): string {
 		$override = Page::http_url( get_post_meta( $post->ID, '_nova_seo_canonical', true ) );
-		return '' !== $override ? $override : $url;
+		if ( '' !== $override ) {
+			return $override;
+		}
+		if ( is_front_page() && (int) get_queried_object_id() === (int) $post->ID ) {
+			$front = ( new Page() )->page_url();
+			if ( '' !== $front ) {
+				return $front;
+			}
+		}
+		return $url;
 	}
 
 	public function render_head(): void {

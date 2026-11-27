@@ -208,12 +208,15 @@ final class Page {
 			if ( '' !== $override ) {
 				return $override;
 			}
-			if ( is_singular() ) {
-				return self::http_url( wp_get_canonical_url( $post ) );
-			}
 		}
 		if ( is_search() || is_404() || is_author() ) {
 			return '';
+		}
+		if ( is_front_page() ) {
+			return $this->paginate( $this->home_url() );
+		}
+		if ( $post && is_singular() ) {
+			return self::http_url( wp_get_canonical_url( $post ) );
 		}
 		return $this->page_url();
 	}
@@ -224,12 +227,12 @@ final class Page {
 		if ( is_404() || is_author() ) {
 			return '';
 		}
+		if ( is_front_page() ) {
+			return $this->paginate( $this->home_url() );
+		}
 		if ( is_singular() && $post ) {
 			$url = self::http_url( wp_get_canonical_url( $post ) );
 			return '' !== $url ? $url : self::http_url( get_permalink( $post ) );
-		}
-		if ( is_front_page() ) {
-			return $this->paginate( $this->home_url() );
 		}
 		if ( is_home() ) {
 			return $this->paginate( $this->archive_url( 'post' ) );

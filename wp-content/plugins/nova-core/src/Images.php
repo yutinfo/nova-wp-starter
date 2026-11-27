@@ -47,28 +47,129 @@ final class Images {
 		}
 
 		$tags = new \WP_HTML_Tag_Processor( $html );
-		if ( ! $tags->next_tag( 'img' ) || $tags->get_attribute( 'srcset' ) ) {
+		if ( ! $tags->next_tag( 'img' ) ) {
 			return $html;
 		}
+
+		$ext     = '~\.(?:jpe?g|png)$~i';
+		$updated = false;
+
 		$src = (string) $tags->get_attribute( 'src' );
-		$ext = '~\.(?:jpe?g|png)$~i';
 		$old = wp_parse_url( $src, PHP_URL_PATH );
-		if ( ! is_string( $old ) || ! preg_match( $ext, $old ) ) {
-			return $html;
+		if ( is_string( $old ) && preg_match( $ext, $old ) ) {
+			$size     = (string) ( $block['attrs']['sizeSlug'] ?? 'full' );
+			$image    = wp_get_attachment_image_src( $id, $size );
+			$new      = $image ? wp_parse_url( $image[0], PHP_URL_PATH ) : false;
+			$old_host = wp_parse_url( $src, PHP_URL_HOST );
+			if (
+				is_string( $new )
+				&& preg_replace( $ext, '.webp', $old ) === $new
+				&& ( ! $old_host || $old_host === wp_parse_url( $image[0], PHP_URL_HOST ) )
+			) {
+				// Saved image blocks still contain the original JPEG/PNG URL after regeneration.
+				$tags->set_attribute( 'src', esc_url_raw( $image[0] ) );
+				$updated = true;
+			}
 		}
 
-		$size = (string) ( $block['attrs']['sizeSlug'] ?? 'full' );
-		$image = wp_get_attachment_image_src( $id, $size );
-		$new = $image ? wp_parse_url( $image[0], PHP_URL_PATH ) : false;
-		$old_host = wp_parse_url( $src, PHP_URL_HOST );
-		if ( ! is_string( $new ) || preg_replace( $ext, '.webp', $old ) !== $new
-			|| ( $old_host && $old_host !== wp_parse_url( $image[0], PHP_URL_HOST ) ) ) {
-			return $html;
+		$srcset = (string) $tags->get_attribute( 'srcset' );
+		if ( '' !== $srcset ) {
+			$rewritten = $this->rewrite_srcset_webp( $srcset, $id );
+			if ( $rewritten !== $srcset ) {
+				$tags->set_attribute( 'srcset', $rewritten );
+				$updated = true;
+			}
 		}
 
-		// Saved image blocks still contain the original JPEG/PNG URL after regeneration.
-		$tags->set_attribute( 'src', esc_url_raw( $image[0] ) );
-		return $tags->get_updated_html();
+		return $updated ? $tags->get_updated_html() : $html;
+	}
+
+	private function rewrite_srcset_webp( string $srcset, int $attachment_id ): string {
+		$metadata = wp_get_attachment_metadata( $attachment_id );
+		if ( ! is_array( $metadata ) ) {
+			return $srcset;
+		}
+
+		$webp_files = self::metadata_webp_basenames( $metadata );
+		if ( [] === $webp_files ) {
+			return $srcset;
+		}
+
+		$base_url  = wp_get_attachment_url( $attachment_id );
+		$base_host = is_string( $base_url ) ? wp_parse_url( $base_url, PHP_URL_HOST ) : null;
+		$base_dir  = is_string( $base_url ) ? rtrim( dirname( (string) wp_parse_url( $base_url, PHP_URL_PATH ) ), '/' ) : '';
+		$ext       = '~\.(?:jpe?g|png)$~i';
+		$changed   = false;
+		$result    = [];
+
+		foreach ( explode( ',', $srcset ) as $candidate ) {
+			$trimmed = trim( $candidate );
+			if ( '' === $trimmed ) {
+				continue;
+			}
+			if ( ! preg_match( '/^(\S+)(?:\s+(.*))?$/', $trimmed, $parts ) ) {
+				$result[] = $trimmed;
+				continue;
+			}
+
+			$url        = $parts[1];
+			$descriptor = $parts[2] ?? '';
+			$path       = wp_parse_url( $url, PHP_URL_PATH );
+			$host       = wp_parse_url( $url, PHP_URL_HOST );
+			if (
+				is_string( $path )
+				&& preg_match( $ext, $path )
+				&& ( ! $host || ! $base_host || $host === $base_host )
+				&& ( '' === $base_dir || rtrim( dirname( $path ), '/' ) === $base_dir )
+			) {
+				$sibling = preg_replace( $ext, '.webp', basename( $path ) );
+				if ( is_string( $sibling ) && isset( $webp_files[ $sibling ] ) ) {
+					$replaced = preg_replace( '~\.(?:jpe?g|png)(?=$|[?#])~i', '.webp', $url );
+					if ( is_string( $replaced ) && '' !== $replaced ) {
+						$url     = esc_url_raw( $replaced );
+						$changed = true;
+					}
+				}
+			}
+
+			$result[] = '' !== $descriptor ? $url . ' ' . $descriptor : $url;
+		}
+
+		return $changed ? implode( ', ', $result ) : $srcset;
+	}
+
+	/**
+	 * @param array<string, mixed> $metadata
+	 * @return array<string, true>
+	 */
+	private static function metadata_webp_basenames( array $metadata ): array {
+		$files = [];
+		$add   = static function ( mixed $value ) use ( &$files ): void {
+			if ( is_string( $value ) && '' !== $value ) {
+				$base = basename( $value );
+				if ( preg_match( '~\.webp$~i', $base ) ) {
+					$files[ $base ] = true;
+				}
+			}
+		};
+
+		$add( $metadata['file'] ?? null );
+		if ( isset( $metadata['sources']['image/webp']['file'] ) ) {
+			$add( $metadata['sources']['image/webp']['file'] );
+		}
+		if ( isset( $metadata['sizes'] ) && is_array( $metadata['sizes'] ) ) {
+			foreach ( $metadata['sizes'] as $size ) {
+				if ( ! is_array( $size ) ) {
+					continue;
+				}
+				$add( $size['file'] ?? null );
+				if ( isset( $size['sources']['image/webp']['file'] ) ) {
+					$add( $size['sources']['image/webp']['file'] );
+				}
+			}
+		}
+
+		return $files;
 	}
 
 	/** @param array<string, mixed> $options */
