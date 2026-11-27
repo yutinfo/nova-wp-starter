@@ -5,6 +5,7 @@ namespace Nova\Core;
 
 use Nova\Core\ActivityLog\ListTable;
 use Nova\Core\ActivityLog\Store;
+use Nova\Core\Support\RateLimiter;
 use Nova\Core\Support\Request;
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -23,11 +24,17 @@ final class ActivityLog {
 	public const RETENTION_OPTION  = 'nova_activity_retention';
 	public const PURGE_HOOK        = 'nova_activity_purge';
 	public const FLUSH_HOOK        = 'nova_activity_flush';
-	public const DAILY_CAP         = 2000;
+	/** Daily cap for public (anonymous-triggerable) events. */
+	public const DAILY_CAP         = 1500;
+	public const PUBLIC_DAILY_CAP  = 1500;
+	/** Safety valve only: privileged events are effectively never dropped. */
+	public const PRIVILEGED_DAILY_CAP = 50000;
 	public const DEFAULT_RETENTION = 180;
 
 	private const LEVELS      = [ 'debug', 'info', 'notice', 'warning', 'error', 'critical' ];
-	private const AGGREGATED  = [ 'csp_violation', 'login_failed', 'form_spam_blocked' ];
+	private const AGGREGATED  = [ 'csp_violation', 'login_failed', 'login_blocked', 'password_reset_limited', 'form_spam_blocked' ];
+	/** Events an anonymous visitor can trigger. */
+	private const PUBLIC_EVENTS = [ 'login_failed', 'login_blocked', 'password_reset_limited', 'form_spam_blocked', 'csp_violation' ];
 	private const ONCE_PER_REQUEST = [ 'login_success', 'login_failed' ];
 	private const EXTRA_TYPES = [ 'wp_template', 'wp_template_part', 'wp_global_styles', 'wp_navigation' ];
 	private const OPTION_ALLOW = [
@@ -175,23 +182,26 @@ final class ActivityLog {
 	 * @param array<string, mixed> $context
 	 */
 	private function insert_capped( array $row, array $context ): int {
-		$day_key = 'nova_al_day_' . gmdate( 'Ymd' );
-		$count   = (int) get_transient( $day_key );
+		// Anonymous traffic only competes with other anonymous traffic.
+		$is_public = in_array( (string) ( $row['event'] ?? '' ), self::PUBLIC_EVENTS, true ) && 0 === (int) ( $row['user_id'] ?? 0 );
+		$scope     = $is_public ? 'public' : 'privileged';
+		$cap       = $is_public ? self::PUBLIC_DAILY_CAP : self::PRIVILEGED_DAILY_CAP;
+		$count     = RateLimiter::hit( 'al:' . $scope . ':' . gmdate( 'Ymd' ), 2 * DAY_IN_SECONDS );
 
-		if ( $count > self::DAILY_CAP ) {
+		if ( $count > $cap + 1 ) {
 			return 0;
 		}
-		set_transient( $day_key, $count + 1, 2 * DAY_IN_SECONDS );
 
-		if ( $count === self::DAILY_CAP ) {
+		if ( $count === $cap + 1 ) {
 			$row     = [
 				'ip_hash'     => '',
 				'event'       => 'activity_log_throttled',
 				'level'       => 'warning',
+				'user_id'     => 0,
 				'object_type' => '',
-				'summary'     => 'Daily activity log limit reached; further events are dropped until tomorrow (UTC)',
+				'summary'     => 'Daily ' . $scope . ' activity log limit reached; further ' . $scope . ' events are dropped until tomorrow (UTC)',
 			];
-			$context = [ 'cap' => self::DAILY_CAP ];
+			$context = [ 'cap' => $cap, 'scope' => $scope ];
 		}
 
 		$row['context'] = (string) wp_json_encode( $context );

@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 namespace Nova\Core;
 
+use Nova\Core\Support\RateLimiter;
 use Nova\Core\Support\Request;
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -258,10 +259,16 @@ final class Consent {
 			return;
 		}
 
+		// Site-wide values (same for every visitor), so the script text is identical for all and hashable by the CSP.
+		$s       = self::settings();
+		$version = wp_json_encode( (string) $s['version'] );
+		$an      = $s['cat_analytics'] ? 'true' : 'false';
+		$mk      = $s['cat_marketing'] ? 'true' : 'false';
+
 		$js = "window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}"
 			. "gtag('consent','default',{ad_storage:'denied',ad_user_data:'denied',ad_personalization:'denied',analytics_storage:'denied',functionality_storage:'granted',security_storage:'granted',wait_for_update:500});"
-			. "try{var m=document.cookie.match(/(?:^|; )nova_consent=([^;]*)/);if(m){var c=JSON.parse(decodeURIComponent(m[1]));"
-			. "if(c&&typeof c==='object'){gtag('consent','update',{ad_storage:c.marketing===true?'granted':'denied',ad_user_data:c.marketing===true?'granted':'denied',ad_personalization:c.marketing===true?'granted':'denied',analytics_storage:c.analytics===true?'granted':'denied'});}}}catch(e){}";
+			. "try{var V=" . $version . ",A=" . $an . ",M=" . $mk . ";var m=document.cookie.match(/(?:^|; )nova_consent=([^;]*)/);if(m){var c=JSON.parse(decodeURIComponent(m[1]));"
+			. "if(c&&typeof c==='object'&&c.v===V){var mk=M&&c.marketing===true?'granted':'denied';gtag('consent','update',{ad_storage:mk,ad_user_data:mk,ad_personalization:mk,analytics_storage:A&&c.analytics===true?'granted':'denied'});}}}catch(e){}";
 
 		wp_print_inline_script_tag( $js, [ 'id' => 'nova-consent-mode' ] );
 	}
@@ -436,9 +443,14 @@ final class Consent {
 				'permission_callback' => '__return_true',
 				'args'                => [
 					'id'        => [
-						'required'          => true,
+						'required'          => false,
 						'type'              => 'string',
-						'validate_callback' => static fn( $v ): bool => is_string( $v ) && 1 === preg_match( self::UUID_REGEX, $v ),
+						'validate_callback' => static fn( $v ): bool => is_string( $v ) && ( '' === $v || 1 === preg_match( self::UUID_REGEX, $v ) ),
+					],
+					'sig'       => [
+						'required'          => false,
+						'type'              => 'string',
+						'validate_callback' => static fn( $v ): bool => is_string( $v ) && ( '' === $v || 1 === preg_match( '/^[0-9a-f]{64}$/', $v ) ),
 					],
 					'analytics' => [
 						'required'          => true,
@@ -470,30 +482,36 @@ final class Consent {
 	 * @return \WP_REST_Response|\WP_Error
 	 */
 	public function rest_log( \WP_REST_Request $request ) {
-		$key   = 'nova_consent_rl_' . Request::ip_hash();
-		$now   = time();
-		$state = get_transient( $key );
-		if ( ! is_array( $state ) || ! isset( $state['n'], $state['t'] ) || $now > (int) $state['t'] + HOUR_IN_SECONDS ) {
-			$state = [
-				'n' => 0,
-				't' => $now,
-			];
+		if ( ! $this->same_origin( $request ) ) {
+			return new \WP_Error( 'nova_consent_forbidden', 'Cross-site request rejected.', [ 'status' => 403 ] );
 		}
 
-		if ( (int) $state['n'] >= self::RATE_LIMIT ) {
+		if ( RateLimiter::hit( 'consent:' . Request::ip_hash(), HOUR_IN_SECONDS ) > self::RATE_LIMIT ) {
 			return new \WP_Error( 'nova_consent_rate_limited', 'Too many requests.', [ 'status' => 429 ] );
 		}
 
-		$state['n'] = (int) $state['n'] + 1;
-		set_transient( $key, $state, max( 60, (int) $state['t'] + HOUR_IN_SECONDS - $now ) );
+		$s = self::settings();
+		if ( ! $s['enabled'] ) {
+			return new \WP_Error( 'nova_consent_disabled', 'Consent banner is disabled.', [ 'status' => 400 ] );
+		}
+		if ( (string) $request->get_param( 'version' ) !== (string) $s['version'] ) {
+			return new \WP_Error( 'nova_consent_version', 'Policy version mismatch.', [ 'status' => 400 ] );
+		}
+
+		// Server-issued receipt: an existing ID is reused only with a valid signature.
+		$id  = strtolower( (string) $request->get_param( 'id' ) );
+		$sig = (string) $request->get_param( 'sig' );
+		if ( '' === $id || '' === $sig || ! hash_equals( self::sign( $id ), strtolower( $sig ) ) ) {
+			$id = strtolower( wp_generate_uuid4() );
+		}
 
 		$this->maybe_install();
 
 		global $wpdb;
 		$choices = wp_json_encode(
 			[
-				'analytics' => (bool) $request->get_param( 'analytics' ),
-				'marketing' => (bool) $request->get_param( 'marketing' ),
+				'analytics' => (bool) $s['cat_analytics'] && true === (bool) $request->get_param( 'analytics' ),
+				'marketing' => (bool) $s['cat_marketing'] && true === (bool) $request->get_param( 'marketing' ),
 			]
 		);
 
@@ -501,10 +519,10 @@ final class Consent {
 			self::table(),
 			[
 				'created_at'     => gmdate( 'Y-m-d H:i:s' ),
-				'consent_id'     => strtolower( (string) $request->get_param( 'id' ) ),
+				'consent_id'     => $id,
 				'ip_hash'        => Request::ip_hash(),
 				'choices'        => (string) $choices,
-				'policy_version' => (string) $request->get_param( 'version' ),
+				'policy_version' => (string) $s['version'],
 				'lang'           => (string) $request->get_param( 'lang' ),
 			],
 			[ '%s', '%s', '%s', '%s', '%s', '%s' ]
@@ -514,7 +532,36 @@ final class Consent {
 			return new \WP_Error( 'nova_consent_failed', 'Could not store consent.', [ 'status' => 500 ] );
 		}
 
-		return new \WP_REST_Response( [ 'ok' => true ], 201 );
+		return new \WP_REST_Response(
+			[
+				'ok'  => true,
+				'id'  => $id,
+				'sig' => self::sign( $id ),
+			],
+			201
+		);
+	}
+
+	private static function sign( string $id ): string {
+		return hash_hmac( 'sha256', $id, wp_salt( 'auth' ) );
+	}
+
+	/**
+	 * Origin (or Referer when Origin is absent) host must equal the site host.
+	 */
+	private function same_origin( \WP_REST_Request $request ): bool {
+		$source = (string) $request->get_header( 'origin' );
+		if ( '' === $source ) {
+			$source = (string) $request->get_header( 'referer' );
+		}
+		if ( '' === $source ) {
+			return false;
+		}
+
+		$host = wp_parse_url( $source, PHP_URL_HOST );
+		$site = wp_parse_url( home_url(), PHP_URL_HOST );
+
+		return is_string( $host ) && is_string( $site ) && '' !== $host && strtolower( $host ) === strtolower( $site );
 	}
 
 	/* ------------------------------------------------------------------ retention */

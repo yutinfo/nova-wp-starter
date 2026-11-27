@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 namespace Nova\Core;
 
+use Nova\Core\Support\RateLimiter;
 use Nova\Core\Support\Request;
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -214,32 +215,9 @@ final class FormShield {
 	}
 
 	private function is_rate_limited(): bool {
-		$key  = 'nova_fs_rate_' . Request::ip_hash();
-		$now  = time();
-		$data = get_transient( $key );
+		$count = RateLimiter::hit( 'fs_rate:' . Request::ip_hash(), self::RATE_LIMIT_WINDOW );
 
-		if ( is_array( $data ) && isset( $data['count'], $data['expires'] ) && (int) $data['expires'] > $now ) {
-			$count   = (int) $data['count'];
-			$expires = (int) $data['expires'];
-		} else {
-			$count   = 0;
-			$expires = $now + self::RATE_LIMIT_WINDOW;
-		}
-
-		if ( $count >= self::RATE_LIMIT_MAX ) {
-			return true;
-		}
-
-		set_transient(
-			$key,
-			[
-				'count'   => $count + 1,
-				'expires' => $expires,
-			],
-			max( 1, $expires - $now )
-		);
-
-		return false;
+		return $count > self::RATE_LIMIT_MAX;
 	}
 
 	private function log_blocked( string $reason, mixed $submission ): void {

@@ -28,7 +28,7 @@
 		}
 		try {
 			const data = JSON.parse( decodeURIComponent( match[ 1 ] ) );
-			if ( data && typeof data === 'object' && typeof data.id === 'string' ) {
+			if ( data && typeof data === 'object' && data.v === version ) {
 				return data;
 			}
 		} catch ( e ) {
@@ -72,7 +72,7 @@
 	const activateScripts = ( choice ) => {
 		document.querySelectorAll( 'script[type="text/plain"][data-nova-consent]' ).forEach( ( el ) => {
 			const cat = el.getAttribute( 'data-nova-consent' );
-			if ( ! cat || ! choice[ cat ] || el.dataset.novaActivated === '1' ) {
+			if ( ( cat !== 'analytics' && cat !== 'marketing' ) || ! categories[ cat ] || choice[ cat ] !== true || el.dataset.novaActivated === '1' ) {
 				return;
 			}
 			let src;
@@ -114,18 +114,32 @@
 		if ( ! endpoint || typeof fetch !== 'function' ) {
 			return;
 		}
+		const body = {
+			analytics: data.analytics,
+			marketing: data.marketing,
+			version: data.v,
+			lang,
+		};
+		if ( data.id && data.sig ) {
+			body.id = data.id;
+			body.sig = data.sig;
+		}
 		fetch( endpoint, {
 			method: 'POST',
 			headers: { 'Content-Type': 'application/json' },
-			body: JSON.stringify( {
-				id: data.id,
-				analytics: data.analytics,
-				marketing: data.marketing,
-				version: data.v,
-				lang,
-			} ),
+			body: JSON.stringify( body ),
 			credentials: 'omit',
 			keepalive: true,
+		} ).then( ( res ) => ( res.ok ? res.json() : null ) ).then( ( receipt ) => {
+			// The server issues the consent ID and its signature; keep the latest choice from the cookie.
+			if ( receipt && typeof receipt.id === 'string' && typeof receipt.sig === 'string' ) {
+				const current = readCookie();
+				if ( current ) {
+					current.id = receipt.id;
+					current.sig = receipt.sig;
+					writeCookie( current );
+				}
+			}
 		} ).catch( () => {} );
 	};
 
@@ -139,7 +153,8 @@
 		const previous = readCookie();
 		const data = {
 			v: version,
-			id: previous ? previous.id : uuid(),
+			id: previous && typeof previous.id === 'string' ? previous.id : '',
+			sig: previous && typeof previous.sig === 'string' ? previous.sig : '',
 			ts: Math.floor( Date.now() / 1000 ),
 			analytics: !! ( categories.analytics && choice.analytics ),
 			marketing: !! ( categories.marketing && choice.marketing ),
@@ -258,9 +273,14 @@
 
 	// Initial state.
 	const existing = readCookie();
-	if ( existing && existing.v === version ) {
-		activateScripts( existing );
-		document.dispatchEvent( new CustomEvent( 'nova:consent', { detail: existing } ) );
+	if ( existing ) {
+		// Only enabled categories count, whatever an old or tampered cookie says.
+		const effective = Object.assign( {}, existing, {
+			analytics: categories.analytics && existing.analytics === true,
+			marketing: categories.marketing && existing.marketing === true,
+		} );
+		activateScripts( effective );
+		document.dispatchEvent( new CustomEvent( 'nova:consent', { detail: effective } ) );
 	} else if ( banner ) {
 		banner.hidden = false;
 	}

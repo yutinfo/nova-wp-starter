@@ -129,8 +129,11 @@ final class Hardening {
 		}
 
 		if ( $this->is_enabled( 'login_privacy' ) ) {
+			add_filter( 'authenticate', [ $this, 'normalize_authenticate_error' ], 99, 3 );
 			add_filter( 'login_errors', [ $this, 'generic_login_error' ], 999 );
 			add_filter( 'lostpassword_errors', [ $this, 'hide_lostpassword_errors' ], 999, 2 );
+			add_filter( 'lostpassword_redirect', [ $this, 'force_lostpassword_redirect' ], 999 );
+			add_filter( 'login_redirect', [ $this, 'validate_login_redirect' ], 999, 3 );
 			add_filter( 'wp_login_errors', [ $this, 'sanitize_login_messages' ], 999 );
 		}
 	}
@@ -679,6 +682,47 @@ final class Hardening {
 		];
 	}
 
+	/**
+	 * Collapse credential-leaking authentication errors into a single generic error code
+	 * so wp-login.php does not behave differently for existing vs. non-existing accounts.
+	 */
+	public function normalize_authenticate_error( mixed $user, mixed $username = '', mixed $password = '' ): mixed {
+		if ( ! $user instanceof \WP_Error ) {
+			return $user;
+		}
+
+		$codes = $user->get_error_codes();
+		if ( in_array( 'nova_locked', $codes, true ) ) {
+			return $user;
+		}
+
+		// Preserve initial GET load of wp-login.php where core returns empty_* before any submission.
+		$method = strtoupper( isset( $_SERVER['REQUEST_METHOD'] ) ? (string) $_SERVER['REQUEST_METHOD'] : '' );
+		if (
+			'GET' === $method
+			&& '' === (string) $username
+			&& '' === (string) $password
+			&& [] === array_diff( $codes, [ 'empty_username', 'empty_password' ] )
+		) {
+			return $user;
+		}
+
+		foreach ( $codes as $code ) {
+			$code_str = (string) $code;
+			if (
+				in_array( $code_str, [ 'invalid_username', 'invalid_email', 'incorrect_password' ], true )
+				|| str_starts_with( $code_str, 'empty_' )
+			) {
+				return new \WP_Error(
+					'nova_invalid_credentials',
+					$this->generic_login_failure_message()
+				);
+			}
+		}
+
+		return $user;
+	}
+
 	public function generic_login_error( string $error ): string {
 		if ( '' === trim( $error ) ) {
 			return $error;
@@ -736,6 +780,26 @@ final class Hardening {
 		}
 
 		return $errors;
+	}
+
+	/**
+	 * Always redirect lost-password submissions to the same confirmation URL,
+	 * ignoring any caller-supplied redirect_to parameter.
+	 */
+	public function force_lostpassword_redirect( mixed $redirect ): string {
+		return add_query_arg( 'checkemail', 'confirm', wp_login_url() );
+	}
+
+	/**
+	 * Constrain login redirects to validated local targets, defaulting to admin_url().
+	 */
+	public function validate_login_redirect( mixed $redirect_to, mixed $requested_redirect_to = '', mixed $user = null ): string {
+		$default = admin_url();
+		if ( ! is_string( $redirect_to ) || '' === trim( $redirect_to ) ) {
+			return $default;
+		}
+
+		return wp_validate_redirect( $redirect_to, $default );
 	}
 
 	public function sanitize_login_messages( \WP_Error $errors ): \WP_Error {

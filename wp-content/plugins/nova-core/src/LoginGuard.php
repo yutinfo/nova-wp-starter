@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 namespace Nova\Core;
 
+use Nova\Core\Support\RateLimiter;
 use Nova\Core\Support\Request;
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -42,6 +43,8 @@ final class LoginGuard {
 	/** @var list<string> */
 	private array $suspended_auth_filters = [];
 
+	private bool $in_cap_filter = false;
+
 	public function register(): void {
 		add_filter( 'authenticate', [ $this, 'check_lockout' ], 1, 3 );
 		add_filter( 'authenticate', [ $this, 'enforce_lockout_final' ], PHP_INT_MAX, 3 );
@@ -53,9 +56,11 @@ final class LoginGuard {
 		add_action( 'admin_init', [ $this, 'register_settings' ] );
 		add_action( 'admin_post_nova_lg_unlock', [ $this, 'handle_unlock_action' ] );
 
+		add_filter( 'user_has_cap', [ $this, 'restrict_caps_without_two_factor' ], PHP_INT_MAX, 4 );
 		add_action( 'admin_init', [ $this, 'enforce_two_factor' ], 20 );
 		add_action( 'current_screen', [ $this, 'enforce_two_factor_on_screen' ], 20 );
 		add_action( 'admin_notices', [ $this, 'render_two_factor_notice' ] );
+		add_filter( 'site_status_tests', [ $this, 'register_twofa_site_health_test' ] );
 	}
 
 	/**
@@ -104,6 +109,19 @@ final class LoginGuard {
 			nocache_headers();
 		}
 
+		$blocked_count = RateLimiter::hit( 'lg_blocked:' . $ip_hash, 15 * MINUTE_IN_SECONDS );
+		if ( RateLimiter::once( 'lg_log_blocked:' . $ip_hash, 15 * MINUTE_IN_SECONDS ) ) {
+			do_action(
+				'nova_core_log',
+				'login_blocked',
+				[
+					'ip_hash' => $ip_hash,
+					'count'   => $blocked_count,
+				],
+				'warning'
+			);
+		}
+
 		return $error;
 	}
 
@@ -143,7 +161,7 @@ final class LoginGuard {
 		}
 
 		$window_seconds = (int) $settings['window_minutes'] * MINUTE_IN_SECONDS;
-		$failures       = $this->increment_window_counter( 'nova_lg_fail_' . $ip_hash, $window_seconds );
+		$failures       = RateLimiter::hit( 'lg_fail:' . $ip_hash, $window_seconds );
 
 		do_action(
 			'nova_core_log',
@@ -159,9 +177,9 @@ final class LoginGuard {
 			return;
 		}
 
-		delete_transient( 'nova_lg_fail_' . $ip_hash );
+		RateLimiter::reset( 'lg_fail:' . $ip_hash );
 
-		$lockout_count = $this->increment_window_counter( 'nova_lg_esc_' . $ip_hash, DAY_IN_SECONDS );
+		$lockout_count = RateLimiter::hit( 'lg_esc:' . $ip_hash, DAY_IN_SECONDS );
 		$duration      = $lockout_count >= (int) $settings['max_lockouts_24h']
 			? (int) $settings['long_lockout_hours'] * HOUR_IN_SECONDS
 			: (int) $settings['lockout_minutes'] * MINUTE_IN_SECONDS;
@@ -193,7 +211,7 @@ final class LoginGuard {
 	 */
 	public function on_login_success( string $user_login, \WP_User $user ): void {
 		$ip_hash = Request::ip_hash();
-		delete_transient( 'nova_lg_fail_' . $ip_hash );
+		RateLimiter::reset( 'lg_fail:' . $ip_hash );
 
 		$roles = array_values( (array) $user->roles );
 		$role  = isset( $roles[0] ) && is_string( $roles[0] ) ? $roles[0] : 'none';
@@ -223,21 +241,11 @@ final class LoginGuard {
 		$limit    = (int) $settings['lostpassword_limit'];
 		$window   = 15 * MINUTE_IN_SECONDS;
 		$ip_hash  = Request::ip_hash( $ip );
-		$key      = 'nova_lg_rp_' . $ip_hash;
 
-		$data = get_transient( $key );
-		$now  = time();
+		$count = RateLimiter::hit( 'lg_rp:' . $ip_hash, $window );
 
-		if ( is_array( $data ) && isset( $data['count'], $data['expires'] ) && (int) $data['expires'] > $now ) {
-			$count   = (int) $data['count'];
-			$expires = (int) $data['expires'];
-		} else {
-			$count   = 0;
-			$expires = $now + $window;
-		}
-
-		if ( $count >= $limit ) {
-			$retry_after = max( 1, $expires - $now );
+		if ( $count > $limit ) {
+			$retry_after = $window;
 			$minutes     = (int) ceil( $retry_after / MINUTE_IN_SECONDS );
 
 			if ( ! headers_sent() ) {
@@ -248,27 +256,55 @@ final class LoginGuard {
 
 			$errors->add( 'nova_locked', $this->lockout_message( $minutes ) );
 
-			do_action(
-				'nova_core_log',
-				'login_lockout',
-				[
-					'ip_hash' => $ip_hash,
-					'context' => 'lostpassword',
-				],
-				'warning'
-			);
+			if ( RateLimiter::once( 'lg_log_rp:' . $ip_hash, $window ) ) {
+				do_action(
+					'nova_core_log',
+					'password_reset_limited',
+					[
+						'ip_hash' => $ip_hash,
+						'count'   => $count,
+					],
+					'warning'
+				);
+			}
 
 			return;
 		}
+	}
 
-		set_transient(
-			$key,
-			[
-				'count'   => $count + 1,
-				'expires' => $expires,
-			],
-			max( 1, $expires - $now )
-		);
+	/**
+	 * Enforce 2FA at the capability layer across all entry points (admin, REST, AJAX, admin-post).
+	 *
+	 * Never calls current_user_can() or user_can() to guarantee no recursion.
+	 *
+	 * @param array<string, bool> $allcaps
+	 * @param array<int, string>  $caps
+	 * @param array<int, mixed>   $args
+	 * @return array<string, bool>
+	 */
+	public function restrict_caps_without_two_factor( array $allcaps, array $caps, array $args, mixed $user = null ): array {
+		if ( $this->in_cap_filter || ! $user instanceof \WP_User ) {
+			return $allcaps;
+		}
+
+		$this->in_cap_filter = true;
+		try {
+			if ( ! $this->should_enforce_two_factor_for_user( $user ) ) {
+				return $allcaps;
+			}
+
+			$restricted = [
+				'read'    => true,
+				'level_0' => true,
+			];
+			if ( ! isset( $allcaps['exist'] ) || (bool) $allcaps['exist'] ) {
+				$restricted['exist'] = true;
+			}
+
+			return $restricted;
+		} finally {
+			$this->in_cap_filter = false;
+		}
 	}
 
 	public function enforce_two_factor(): void {
@@ -321,6 +357,15 @@ final class LoginGuard {
 			return;
 		}
 
+		if ( $this->is_twofa_plugin_missing_while_enforced() && current_user_can( 'manage_options' ) ) {
+			$plugins_url = admin_url( 'plugins.php' );
+			echo '<div class="notice notice-error">';
+			echo '<p><strong>' . esc_html__( '2FA cannot be enforced: Two Factor plugin inactive', 'nova-core' ) . '</strong> — ';
+			echo esc_html__( 'Two-Factor Authentication enforcement is enabled, but the Two Factor plugin is inactive. Activate it immediately to restore enforcement.', 'nova-core' );
+			echo ' <a href="' . esc_url( $plugins_url ) . '">' . esc_html__( 'Manage plugins', 'nova-core' ) . '</a></p>';
+			echo '</div>';
+		}
+
 		$user_id = get_current_user_id();
 		if ( ! $this->should_enforce_two_factor( $user_id ) ) {
 			return;
@@ -334,6 +379,54 @@ final class LoginGuard {
 		echo ' <a href="' . esc_url( $profile_url ) . '">' . esc_html__( 'Go to Two-Factor options', 'nova-core' ) . '</a></p>';
 		echo '<p lang="th"><strong>จำเป็นต้องเปิดใช้งานการยืนยันตัวตนสองขั้นตอน (2FA)</strong> — บทบาทบัญชีของคุณจำเป็นต้องตั้งค่า 2FA ก่อนเข้าใช้งานหน้าผู้ดูแลระบบ กรุณาเปิดใช้งานในส่วน Two-Factor Options ด้านล่างและบันทึกรหัสสำรองไว้ให้ปลอดภัย</p>';
 		echo '</div>';
+	}
+
+	/**
+	 * @param array<string, mixed> $tests
+	 * @return array<string, mixed>
+	 */
+	public function register_twofa_site_health_test( array $tests ): array {
+		$tests['direct']['nova_twofa_enforcement'] = [
+			'label' => __( 'Two-Factor Authentication enforcement', 'nova-core' ),
+			'test'  => [ $this, 'run_twofa_site_health_test' ],
+		];
+
+		return $tests;
+	}
+
+	/**
+	 * @return array<string, mixed>
+	 */
+	public function run_twofa_site_health_test(): array {
+		if ( $this->is_twofa_plugin_missing_while_enforced() ) {
+			return [
+				'label'       => __( '2FA cannot be enforced: Two Factor plugin inactive', 'nova-core' ),
+				'status'      => 'critical',
+				'badge'       => [
+					'label' => __( 'Security', 'nova-core' ),
+					'color' => 'red',
+				],
+				'description' => '<p>' . esc_html__( 'Two-Factor Authentication enforcement is enabled, but the Two Factor plugin is inactive. Users are not locked out, so 2FA is currently not enforced. Activate the Two Factor plugin immediately.', 'nova-core' ) . '</p>',
+				'actions'     => sprintf(
+					'<p><a href="%s">%s</a></p>',
+					esc_url( admin_url( 'plugins.php' ) ),
+					esc_html__( 'Manage plugins', 'nova-core' )
+				),
+				'test'        => 'nova_twofa_enforcement',
+			];
+		}
+
+		return [
+			'label'       => __( 'Two-Factor Authentication enforcement is ready', 'nova-core' ),
+			'status'      => 'good',
+			'badge'       => [
+				'label' => __( 'Security', 'nova-core' ),
+				'color' => 'blue',
+			],
+			'description' => '<p>' . esc_html__( 'Two-Factor Authentication enforcement configuration is healthy.', 'nova-core' ) . '</p>',
+			'actions'     => '',
+			'test'        => 'nova_twofa_enforcement',
+		];
 	}
 
 	public function add_menu_page(): void {
@@ -584,8 +677,10 @@ final class LoginGuard {
 
 		if ( 1 === preg_match( '/^[a-f0-9]{32}$/', $hash ) ) {
 			delete_transient( 'nova_lg_lock_' . $hash );
-			delete_transient( 'nova_lg_fail_' . $hash );
-			delete_transient( 'nova_lg_esc_' . $hash );
+			RateLimiter::reset( 'lg_fail:' . $hash );
+			RateLimiter::reset( 'lg_esc:' . $hash );
+			RateLimiter::reset( 'lg_rp:' . $hash );
+			RateLimiter::reset( 'lg_blocked:' . $hash );
 			$this->remove_from_lockout_index( $hash );
 
 			do_action(
@@ -775,19 +870,16 @@ final class LoginGuard {
 		}
 
 		$user_hash = substr( hash_hmac( 'sha256', $normalized, wp_salt( 'nonce' ) ), 0, 32 );
-		$count     = $this->increment_window_counter( 'nova_lg_acct_' . $user_hash, HOUR_IN_SECONDS );
+		$count     = RateLimiter::hit( 'lg_acct:' . $user_hash, HOUR_IN_SECONDS );
 		$threshold = (int) $settings['account_alert_threshold'];
 
 		if ( $count < $threshold ) {
 			return;
 		}
 
-		$alert_key = 'nova_lg_acct_alert_' . $user_hash;
-		if ( false !== get_transient( $alert_key ) ) {
+		if ( ! RateLimiter::once( 'lg_acct_alert:' . $user_hash, HOUR_IN_SECONDS ) ) {
 			return;
 		}
-
-		set_transient( $alert_key, time(), HOUR_IN_SECONDS );
 
 		do_action(
 			'nova_core_log',
@@ -816,30 +908,6 @@ final class LoginGuard {
 		);
 
 		wp_mail( $admin_email, $subject, $body );
-	}
-
-	private function increment_window_counter( string $key, int $window_seconds ): int {
-		$now  = time();
-		$data = get_transient( $key );
-
-		if ( is_array( $data ) && isset( $data['count'], $data['expires'] ) && (int) $data['expires'] > $now ) {
-			$count   = (int) $data['count'] + 1;
-			$expires = (int) $data['expires'];
-		} else {
-			$count   = 1;
-			$expires = $now + $window_seconds;
-		}
-
-		set_transient(
-			$key,
-			[
-				'count'   => $count,
-				'expires' => $expires,
-			],
-			max( 1, $expires - $now )
-		);
-
-		return $count;
 	}
 
 	/**
@@ -943,17 +1011,7 @@ final class LoginGuard {
 		return $active;
 	}
 
-	private function should_enforce_two_factor( int $user_id ): bool {
-		if (
-			$user_id <= 0
-			|| ( defined( 'WP_CLI' ) && WP_CLI )
-			|| wp_doing_cron()
-			|| ( defined( 'REST_REQUEST' ) && REST_REQUEST )
-			|| ! class_exists( 'Two_Factor_Core' )
-		) {
-			return false;
-		}
-
+	private function is_twofa_enforcement_active(): bool {
 		$settings = self::get_settings();
 		$mode     = is_string( $settings['twofa_mode'] ) ? $settings['twofa_mode'] : 'auto';
 		if ( 'off' === $mode ) {
@@ -963,8 +1021,15 @@ final class LoginGuard {
 			return false;
 		}
 
-		$required_roles = is_array( $settings['twofa_roles'] ) ? $settings['twofa_roles'] : [];
-		if ( [] === $required_roles ) {
+		return true;
+	}
+
+	private function is_twofa_plugin_missing_while_enforced(): bool {
+		return $this->is_twofa_enforcement_active() && ! class_exists( 'Two_Factor_Core' );
+	}
+
+	private function should_enforce_two_factor( int $user_id ): bool {
+		if ( $user_id <= 0 ) {
 			return false;
 		}
 
@@ -973,23 +1038,43 @@ final class LoginGuard {
 			return false;
 		}
 
+		return $this->should_enforce_two_factor_for_user( $user );
+	}
+
+	/**
+	 * Recursion-safe check: inspects $user->roles directly without calling user_can() or current_user_can().
+	 */
+	private function should_enforce_two_factor_for_user( \WP_User $user ): bool {
+		if (
+			$user->ID <= 0
+			|| ( defined( 'WP_CLI' ) && WP_CLI )
+			|| wp_doing_cron()
+			|| ! class_exists( 'Two_Factor_Core' )
+			|| ! $this->is_twofa_enforcement_active()
+		) {
+			return false;
+		}
+
+		$settings       = self::get_settings();
+		$required_roles = is_array( $settings['twofa_roles'] ) ? $settings['twofa_roles'] : [];
+		if ( [] === $required_roles ) {
+			return false;
+		}
+
 		if ( [] === array_intersect( (array) $user->roles, $required_roles ) ) {
 			return false;
 		}
 
-		return ! \Two_Factor_Core::is_user_using_two_factor( $user_id );
+		return ! \Two_Factor_Core::is_user_using_two_factor( $user->ID );
 	}
 
 	private function log_twofa_enforced_once( int $user_id ): void {
 		$token     = function_exists( 'wp_get_session_token' ) ? wp_get_session_token() : '';
 		$sess_hash = substr( hash_hmac( 'sha256', '' !== $token ? $token : (string) $user_id, wp_salt( 'nonce' ) ), 0, 24 );
-		$key       = 'nova_lg_2fa_log_' . $user_id . '_' . $sess_hash;
 
-		if ( false !== get_transient( $key ) ) {
+		if ( ! RateLimiter::once( 'lg_2fa_log:' . $user_id . ':' . $sess_hash, DAY_IN_SECONDS ) ) {
 			return;
 		}
-
-		set_transient( $key, 1, DAY_IN_SECONDS );
 
 		$user  = get_userdata( $user_id );
 		$roles = $user instanceof \WP_User ? array_values( (array) $user->roles ) : [];
