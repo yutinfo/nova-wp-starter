@@ -1,0 +1,19 @@
+# WordPress 7.1.5 / PHP 8.4 / Apache, hardened + tuned for Nova.
+FROM wordpress:7.1.5-php8.4-apache
+
+# phpredis: fast Redis client for the page cache drop-in and Redis Object Cache.
+RUN set -eux; \
+    apt-get update; \
+    apt-get install -y --no-install-recommends $PHPIZE_DEPS; \
+    pecl install redis-6.2.0; \
+    docker-php-ext-enable redis; \
+    apt-get purge -y --auto-remove $PHPIZE_DEPS; \
+    rm -rf /var/lib/apt/lists/* /tmp/pear
+
+# Apache: compression, caching and security headers; hide version; no CGI.
+RUN set -eux; \
+    a2enmod headers brotli deflate expires rewrite remoteip; \
+    a2disconf serve-cgi-bin || true
+
+COPY nova.conf /etc/apache2/conf-available/zz-nova.conf
+RUN a2enconf zz-nova && apache2ctl -t
