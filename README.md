@@ -56,7 +56,7 @@ Old links (`options-general.php?page=nova-*`, `tools.php?page=nova-activity`) re
 2. `docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build` behind an HTTPS reverse proxy (Caddy/Traefik/Cloudflare Tunnel). Behind a proxy on another host, add `define('NOVA_TRUSTED_PROXIES','<proxy ip/cidr>');` to `WORDPRESS_CONFIG_EXTRA`.
 3. `docker compose run --rm wpcli sh /scripts/setup.sh` (sets indexing on in production, refuses user `admin`).
 4. Log in → enroll Two Factor (enforced for administrators in production; keep the backup codes). Recovery: `wp user meta delete <id> _two_factor_enabled_providers`.
-5. UpdraftPlus → remote backups (Google Drive etc.). Nova → Cookies & PDPA → link your privacy page per language. Site Kit if you want Analytics (add its domains via the `nova_csp_directives` filter).
+5. UpdraftPlus → remote backups (Google Drive etc.). Privacy policy (TH/EN) is in `content/legal/*.md`: fill every ‹…› placeholder (legal name, registration no., DPO, hosting/email providers, server country, log retention), run `python scripts/dev/build-legal.py`, then `docker compose run --rm -e NOVA_SEED_REFRESH_LEGAL=1 wpcli wp eval-file /scripts/seed-content.php` (updates only the privacy pages) — or edit the pages in WordPress. Have a lawyer review it. Site Kit if you want Analytics (add its domains via the `nova_csp_directives` filter).
 6. Run `bash scripts/security-check.sh https://your-domain` and Lighthouse again.
 
 ## Repo layout

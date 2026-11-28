@@ -40,7 +40,8 @@ final class Consent {
 		add_action( 'wp_head', [ $this, 'print_consent_mode' ], 1 );
 		add_action( 'wp_enqueue_scripts', [ $this, 'enqueue' ] );
 		add_action( 'wp_footer', [ $this, 'render_banner' ], 20 );
-		add_filter( 'render_block', [ $this, 'append_footer_link' ], 20, 2 );
+		// Paragraph-specific filter at 20 runs after the theme's year filter (10), so links come after "© Nova Studio 2026".
+		add_filter( 'render_block_core/paragraph', [ $this, 'append_footer_link' ], 20, 2 );
 
 		add_action( 'rest_api_init', [ $this, 'register_routes' ] );
 
@@ -391,8 +392,19 @@ final class Consent {
 			return $content;
 		}
 
-		$c    = $this->copy( $this->current_lang() );
-		$link = ' <span aria-hidden="true">&middot;</span> <a href="#nova-cookie-settings" class="nova-cookie-link">' . esc_html( $c['footer_link'] ) . '</a>';
+		$lang = $this->current_lang();
+		$c    = $this->copy( $lang );
+		$link = '';
+
+		// Privacy policy of the current language (Nova → Cookies & PDPA), shown before "Cookie settings".
+		$page_id = (int) ( self::settings()[ 'en' === $lang ? 'page_en' : 'page_th' ] ?? 0 );
+		$url     = $page_id > 0 && 'publish' === get_post_status( $page_id ) ? get_permalink( $page_id ) : false;
+		if ( is_string( $url ) ) {
+			$label = 'en' === $lang ? 'Privacy policy' : 'นโยบายความเป็นส่วนตัว';
+			$link .= ' <span aria-hidden="true">&middot;</span> <a href="' . esc_url( $url ) . '" class="nova-privacy-link">' . esc_html( $label ) . '</a>';
+		}
+
+		$link .= ' <span aria-hidden="true">&middot;</span> <a href="#nova-cookie-settings" class="nova-cookie-link">' . esc_html( $c['footer_link'] ) . '</a>';
 
 		return substr( $content, 0, $pos ) . $link . substr( $content, $pos );
 	}

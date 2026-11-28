@@ -527,6 +527,20 @@ Text Domain: nova
     backdrop-filter: blur(12px);
   }
 
+  /* Summary box at the top of legal pages (content/legal/*.md ":::box"). */
+  .nova-legal-summary {
+    padding: var(--wp--preset--spacing--40) var(--wp--preset--spacing--50);
+  }
+
+  .nova-legal-summary > .wp-block-heading {
+    margin-block-start: 0;
+    font-size: var(--wp--preset--font-size--large);
+  }
+
+  .nova-legal-summary > .wp-block-list {
+    margin-block-end: 0;
+  }
+
   :is(.nova-hero, .nova-section-night, .nova-dark-section) :is(.nova-glass, .nova-float-chip) {
     background: var(--wp--preset--color--night-2);
     background: color-mix(in srgb, var(--wp--preset--color--night-2) 88%, transparent);

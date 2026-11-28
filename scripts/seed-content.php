@@ -2496,6 +2496,93 @@ try {
 }
 
 /* ============================================================================
+ * STEP 7B: PDPA privacy policy pages (TH + EN) from content/legal/*.html
+ * Content is regenerated with: python scripts/dev/build-legal.py
+ * Existing pages are only overwritten when NOVA_SEED_REFRESH=1, when they are not published,
+ * or when they still hold WordPress' default privacy text (no "nova-legal-summary" marker).
+ * ========================================================================== */
+nova_seed_log( '==> Step 7B: Privacy policy pages (TH/EN)' );
+try {
+	$legal_dir = is_dir( '/content/legal' ) ? '/content/legal' : dirname( __DIR__ ) . '/content/legal';
+	// NOVA_SEED_REFRESH_LEGAL=1 refreshes only these pages (NOVA_SEED_REFRESH=1 also rewrites the main pages).
+	$refresh   = '1' === (string) getenv( 'NOVA_SEED_REFRESH' ) || '1' === (string) getenv( 'NOVA_SEED_REFRESH_LEGAL' );
+	$policy    = [
+		'th' => [ 'slug' => 'privacy-policy', 'title' => 'นโยบายความเป็นส่วนตัว', 'file' => 'privacy-policy.th.html' ],
+		'en' => [ 'slug' => 'privacy-policy-en', 'title' => 'Privacy Policy', 'file' => 'privacy-policy.en.html' ],
+	];
+	$policy_ids = [];
+
+	foreach ( $policy as $lang => $spec ) {
+		$file = $legal_dir . '/' . $spec['file'];
+		if ( ! is_readable( $file ) ) {
+			nova_seed_warn( 'Missing ' . $file . ' (run scripts/dev/build-legal.py).' );
+			continue;
+		}
+		$content = (string) file_get_contents( $file );
+		$page    = get_page_by_path( $spec['slug'], OBJECT, 'page' );
+
+		if ( $page instanceof \WP_Post ) {
+			$needs_update = $refresh || 'publish' !== $page->post_status || ! str_contains( $page->post_content, 'nova-legal-summary' );
+			if ( $needs_update ) {
+				wp_update_post(
+					wp_slash(
+						[
+							'ID'           => $page->ID,
+							'post_title'   => $spec['title'],
+							'post_content' => $content,
+							'post_status'  => 'publish',
+						]
+					)
+				);
+				++$nova_seed_stats['updated'];
+			} else {
+				++$nova_seed_stats['reused'];
+			}
+			$policy_ids[ $lang ] = (int) $page->ID;
+		} else {
+			$new_id = wp_insert_post(
+				wp_slash(
+					[
+						'post_type'    => 'page',
+						'post_name'    => $spec['slug'],
+						'post_title'   => $spec['title'],
+						'post_content' => $content,
+						'post_status'  => 'publish',
+					]
+				),
+				true
+			);
+			if ( is_wp_error( $new_id ) ) {
+				nova_seed_warn( 'Could not create privacy page (' . $lang . '): ' . $new_id->get_error_message() );
+				continue;
+			}
+			++$nova_seed_stats['posts'];
+			$policy_ids[ $lang ] = (int) $new_id;
+		}
+
+		if ( function_exists( 'pll_set_post_language' ) ) {
+			pll_set_post_language( $policy_ids[ $lang ], $lang );
+		}
+	}
+
+	if ( isset( $policy_ids['th'], $policy_ids['en'] ) ) {
+		nova_seed_link_posts( $policy_ids['th'], $policy_ids['en'] );
+		update_option( 'wp_page_for_privacy_policy', $policy_ids['th'] );
+
+		// Point the cookie banner (Nova → Cookies & PDPA) at the policy, unless already chosen.
+		$privacy = get_option( 'nova_privacy', [] );
+		$privacy = is_array( $privacy ) ? $privacy : [];
+		if ( empty( $privacy['page_th'] ) || empty( $privacy['page_en'] ) ) {
+			$privacy['page_th'] = $policy_ids['th'];
+			$privacy['page_en'] = $policy_ids['en'];
+			update_option( 'nova_privacy', $privacy );
+		}
+	}
+} catch ( \Throwable $e ) {
+	nova_seed_warn( 'Step 7B (privacy pages) failed: ' . $e->getMessage() );
+}
+
+/* ============================================================================
  * STEP 8: Marker option & summary
  * ========================================================================== */
 update_option( 'nova_seeded_version', '2.0.0' );
