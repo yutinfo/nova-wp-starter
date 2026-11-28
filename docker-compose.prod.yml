@@ -3,11 +3,22 @@
 # Put HTTPS in front (Caddy / Traefik / Cloudflare Tunnel / host panel) and set in .env:
 #   WP_ENV=production  WP_URL=https://your-domain  FORCE_SSL_ADMIN=true
 #   SMTP_HOST / SMTP_PORT for real mail (or configure FluentSMTP), strong unique passwords.
-# If the proxy is on another host, define NOVA_TRUSTED_PROXIES in WORDPRESS_CONFIG_EXTRA.
+# The host reverse proxy reaches Apache from the pinned network gateway (NOVA_PROXY_IP, default
+# 172.31.250.1); docker/wordpress/remoteip-production.conf trusts only that peer for the real
+# client IP and HTTPS. Proxy in a container on this network? Give it a fixed IP and set NOVA_PROXY_IP.
+
+networks:
+  default:
+    ipam:
+      config:
+        - subnet: 172.31.250.0/24
+          gateway: 172.31.250.1
 
 services:
   wordpress:
     restart: always
+    environment:
+      NOVA_PROXY_IP: ${NOVA_PROXY_IP:-172.31.250.1}
     ports: !override
       - "127.0.0.1:${WP_PORT:-8080}:80"   # only the local reverse proxy talks to Apache
     volumes: !override

@@ -131,6 +131,8 @@ final class Hardening {
 		if ( $this->is_enabled( 'login_privacy' ) ) {
 			add_filter( 'authenticate', [ $this, 'normalize_authenticate_error' ], 99, 3 );
 			add_filter( 'login_errors', [ $this, 'generic_login_error' ], 999 );
+			add_action( 'login_form_lostpassword', [ $this, 'handle_lostpassword_post' ], 999 );
+			add_action( 'login_form_retrievepassword', [ $this, 'handle_lostpassword_post' ], 999 );
 			add_filter( 'lostpassword_errors', [ $this, 'hide_lostpassword_errors' ], 999, 2 );
 			add_filter( 'lostpassword_redirect', [ $this, 'force_lostpassword_redirect' ], 999 );
 			add_filter( 'login_redirect', [ $this, 'validate_login_redirect' ], 999, 3 );
@@ -757,19 +759,6 @@ final class Hardening {
 		$other_codes        = array_diff( $codes, $account_leak_codes );
 
 		if ( [] === $other_codes ) {
-			global $pagenow;
-			$method = strtoupper( isset( $_SERVER['REQUEST_METHOD'] ) ? (string) $_SERVER['REQUEST_METHOD'] : '' );
-			if (
-				'wp-login.php' === $pagenow
-				&& 'POST' === $method
-				&& ! ( defined( 'WP_CLI' ) && WP_CLI )
-				&& ! headers_sent()
-			) {
-				wp_safe_redirect( add_query_arg( 'checkemail', 'confirm', wp_login_url() ) );
-				exit;
-			}
-
-			// Non-HTTP / programmatic fallback: never expose whether the account exists.
 			$sanitized = new \WP_Error();
 			$sanitized->add( 'nova_checkemail', $this->lostpassword_confirm_message() );
 			return $sanitized;
@@ -780,6 +769,29 @@ final class Hardening {
 		}
 
 		return $errors;
+	}
+
+	public function handle_lostpassword_post(): void {
+		if ( 'POST' !== ( $_SERVER['REQUEST_METHOD'] ?? '' ) ) {
+			return;
+		}
+
+		// Run the core reset flow once, including the throttle, key generation, and mail delivery.
+		$result = retrieve_password();
+		if ( is_wp_error( $result ) && in_array( 'nova_locked', $result->get_error_codes(), true ) ) {
+			wp_die(
+				esc_html( $result->get_error_message( 'nova_locked' ) ),
+				'',
+				[
+					'response'  => 429,
+					'link_url'  => wp_lostpassword_url(),
+					'link_text' => __( 'Lost your password?', 'nova-core' ),
+				]
+			);
+		}
+
+		wp_safe_redirect( $this->force_lostpassword_redirect( '' ) );
+		exit;
 	}
 
 	/**

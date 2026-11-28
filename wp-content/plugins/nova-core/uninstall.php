@@ -31,9 +31,9 @@ foreach ( $options as $option ) {
 }
 
 // Transients created by modules (rate limits, counters, CSP samples).
-$like = [ '_transient_nova_%', '_transient_timeout_nova_%' ];
-foreach ( $like as $pattern ) {
-	$wpdb->query( $wpdb->prepare( "DELETE FROM {$wpdb->options} WHERE option_name LIKE %s", $pattern ) );
+// esc_like() so "_" is literal (unescaped it matches any character and could hit other options).
+foreach ( [ '_transient_nova_', '_transient_timeout_nova_' ] as $prefix ) {
+	$wpdb->query( $wpdb->prepare( "DELETE FROM {$wpdb->options} WHERE option_name LIKE %s", $wpdb->esc_like( $prefix ) . '%' ) );
 }
 
 // Post meta written by the SEO panel.

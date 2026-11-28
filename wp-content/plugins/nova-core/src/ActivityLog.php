@@ -16,7 +16,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  * Site activity log (replaces Simple History).
  *
  * Other modules log with do_action( 'nova_core_log', $event, $context, $level ).
- * Optional context keys with special meaning: summary, object_type, object_id, user_id, key.
+ * Optional context keys with special meaning: summary, object_type, object_id, user_id, key, system.
  * Never stores raw IPs (Request::ip_hash() only).
  */
 final class ActivityLog {
@@ -33,8 +33,6 @@ final class ActivityLog {
 
 	private const LEVELS      = [ 'debug', 'info', 'notice', 'warning', 'error', 'critical' ];
 	private const AGGREGATED  = [ 'csp_violation', 'login_failed', 'login_blocked', 'password_reset_limited', 'form_spam_blocked' ];
-	/** Events an anonymous visitor can trigger. */
-	private const PUBLIC_EVENTS = [ 'login_failed', 'login_blocked', 'password_reset_limited', 'form_spam_blocked', 'csp_violation' ];
 	private const ONCE_PER_REQUEST = [ 'login_success', 'login_failed' ];
 	private const EXTRA_TYPES = [ 'wp_template', 'wp_template_part', 'wp_global_styles', 'wp_navigation' ];
 	private const OPTION_ALLOW = [
@@ -124,7 +122,9 @@ final class ActivityLog {
 		$summary     = isset( $context['summary'] ) ? (string) $context['summary'] : '';
 		$object_type = isset( $context['object_type'] ) ? sanitize_key( (string) $context['object_type'] ) : '';
 		$object_id   = isset( $context['object_id'] ) ? absint( $context['object_id'] ) : 0;
-		$user_id     = isset( $context['user_id'] ) ? absint( $context['user_id'] ) : get_current_user_id();
+		$actor_id    = get_current_user_id();
+		$user_id     = isset( $context['user_id'] ) ? absint( $context['user_id'] ) : $actor_id;
+		$is_public   = 0 === $actor_id && true !== ( $context['system'] ?? false );
 		$key         = (string) ( $context['key'] ?? $context['directive'] ?? $context['username'] ?? $context['reason'] ?? '' );
 		unset( $context['summary'], $context['object_type'], $context['object_id'], $context['user_id'] );
 
@@ -144,12 +144,13 @@ final class ActivityLog {
 		];
 
 		if ( in_array( $event, self::AGGREGATED, true ) ) {
-			$this->log_aggregated( $row, $context, md5( $event . '|' . $key ) );
+			$scope = $is_public ? 'public' : 'privileged';
+			$this->log_aggregated( $row, $context, md5( $scope . '|' . $event . '|' . $key ), $is_public );
 
 			return;
 		}
 
-		$this->insert_capped( $row, $context );
+		$this->insert_capped( $row, $context, $is_public );
 	}
 
 	/**
@@ -181,9 +182,7 @@ final class ActivityLog {
 	 * @param array<string, mixed> $row
 	 * @param array<string, mixed> $context
 	 */
-	private function insert_capped( array $row, array $context ): int {
-		// Anonymous traffic only competes with other anonymous traffic.
-		$is_public = in_array( (string) ( $row['event'] ?? '' ), self::PUBLIC_EVENTS, true ) && 0 === (int) ( $row['user_id'] ?? 0 );
+	private function insert_capped( array $row, array $context, bool $is_public ): int {
 		$scope     = $is_public ? 'public' : 'privileged';
 		$cap       = $is_public ? self::PUBLIC_DAILY_CAP : self::PRIVILEGED_DAILY_CAP;
 		$count     = RateLimiter::hit( 'al:' . $scope . ':' . gmdate( 'Ymd' ), 2 * DAY_IN_SECONDS );
@@ -210,7 +209,7 @@ final class ActivityLog {
 		// Piggy-back: flush aggregated counters on the next insert.
 		$this->flush_aggregates();
 
-		return $id;
+		return $count <= $cap ? $id : 0;
 	}
 
 	/**
@@ -219,7 +218,7 @@ final class ActivityLog {
 	 * @param array<string, mixed> $row
 	 * @param array<string, mixed> $context
 	 */
-	private function log_aggregated( array $row, array $context, string $hash ): void {
+	private function log_aggregated( array $row, array $context, string $hash, bool $is_public ): void {
 		$state_key = 'nova_al_agg_' . $hash;
 		$state     = get_transient( $state_key );
 		$now       = time();
@@ -231,8 +230,11 @@ final class ActivityLog {
 			return;
 		}
 
+		if ( array_key_exists( 'count', $context ) ) {
+			$context['source_count'] = $context['count'];
+		}
 		$context['count'] = 1;
-		$id               = $this->insert_capped( $row, $context );
+		$id               = $this->insert_capped( $row, $context, $is_public );
 		if ( $id <= 0 ) {
 			return;
 		}
@@ -322,6 +324,7 @@ final class ActivityLog {
 		$this->log(
 			'login_success',
 			[
+				'system'      => true,
 				'user_id'     => $user->ID,
 				'object_type' => 'user',
 				'object_id'   => $user->ID,
@@ -334,6 +337,7 @@ final class ActivityLog {
 		$this->log(
 			'logout',
 			[
+				'system'      => $user_id > 0,
 				'user_id'     => $user_id,
 				'object_type' => 'user',
 				'object_id'   => $user_id,
@@ -484,6 +488,7 @@ final class ActivityLog {
 		$this->log(
 			$event,
 			[
+				'system'      => wp_doing_cron() || ( defined( 'WP_CLI' ) && WP_CLI ),
 				'object_type' => $post->post_type,
 				'object_id'   => $post->ID,
 				'summary'     => ucfirst( str_replace( 'post_', '', $event ) ) . ' ' . $post->post_type . ': ' . mb_substr( wp_strip_all_tags( $post->post_title ), 0, 120 ),
@@ -548,6 +553,7 @@ final class ActivityLog {
 		$this->log(
 			'upgrader_complete',
 			[
+				'system'      => true,
 				'object_type' => $type,
 				'summary'     => ucfirst( $action ) . ' ' . $type . ( [] === $items ? '' : ': ' . implode( ', ', $items ) ),
 				'action'      => $action,

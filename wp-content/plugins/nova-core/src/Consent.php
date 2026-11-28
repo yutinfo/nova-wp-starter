@@ -442,6 +442,11 @@ final class Consent {
 				'callback'            => [ $this, 'rest_log' ],
 				'permission_callback' => '__return_true',
 				'args'                => [
+					'nonce'     => [
+						'required'          => false,
+						'type'              => 'string',
+						'validate_callback' => static fn( $v ): bool => is_string( $v ) && 1 === preg_match( self::UUID_REGEX, $v ),
+					],
 					'id'        => [
 						'required'          => false,
 						'type'              => 'string',
@@ -534,9 +539,10 @@ final class Consent {
 
 		return new \WP_REST_Response(
 			[
-				'ok'  => true,
-				'id'  => $id,
-				'sig' => self::sign( $id ),
+				'ok'    => true,
+				'id'    => $id,
+				'sig'   => self::sign( $id ),
+				'nonce' => (string) $request->get_param( 'nonce' ),
 			],
 			201
 		);

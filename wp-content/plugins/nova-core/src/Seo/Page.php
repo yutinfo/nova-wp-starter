@@ -213,7 +213,7 @@ final class Page {
 			return '';
 		}
 		if ( is_front_page() ) {
-			return $this->paginate( $this->home_url() );
+			return $this->paginate( $this->home_url(), is_singular() );
 		}
 		if ( $post && is_singular() ) {
 			return self::http_url( wp_get_canonical_url( $post ) );
@@ -228,7 +228,7 @@ final class Page {
 			return '';
 		}
 		if ( is_front_page() ) {
-			return $this->paginate( $this->home_url() );
+			return $this->paginate( $this->home_url(), is_singular() );
 		}
 		if ( is_singular() && $post ) {
 			$url = self::http_url( wp_get_canonical_url( $post ) );
@@ -287,16 +287,16 @@ final class Page {
 		return isset( $home_query['lang'] ) ? add_query_arg( 'lang', $this->language, $url ) : $url;
 	}
 
-	private function paginate( string $url ): string {
-		$page = $this->page_number();
+	private function paginate( string $url, bool $singular = false ): string {
+		$page = $singular ? (int) get_query_var( 'page' ) : $this->page_number();
 		if ( '' === $url || $page <= 1 ) {
 			return $url;
 		}
 		global $wp_rewrite;
 		if ( ! $wp_rewrite->using_permalinks() || wp_parse_url( $url, PHP_URL_QUERY ) ) {
-			return add_query_arg( 'paged', $page, $url );
+			return add_query_arg( $singular ? 'page' : 'paged', $page, $url );
 		}
-		return user_trailingslashit( trailingslashit( $url ) . $wp_rewrite->pagination_base . '/' . $page, 'paged' );
+		return user_trailingslashit( trailingslashit( $url ) . $wp_rewrite->pagination_base . '/' . $page, $singular ? 'single_paged' : 'paged' );
 	}
 
 	public function date( bool $modified ): string {

@@ -95,47 +95,42 @@ final class Images {
 			return $srcset;
 		}
 
-		$base_url  = wp_get_attachment_url( $attachment_id );
-		$base_host = is_string( $base_url ) ? wp_parse_url( $base_url, PHP_URL_HOST ) : null;
-		$base_dir  = is_string( $base_url ) ? rtrim( dirname( (string) wp_parse_url( $base_url, PHP_URL_PATH ) ), '/' ) : '';
-		$ext       = '~\.(?:jpe?g|png)$~i';
-		$changed   = false;
-		$result    = [];
+		$base_url   = wp_get_attachment_url( $attachment_id );
+		$base_host  = is_string( $base_url ) ? wp_parse_url( $base_url, PHP_URL_HOST ) : null;
+		$base_dir   = is_string( $base_url ) ? rtrim( dirname( (string) wp_parse_url( $base_url, PHP_URL_PATH ) ), '/' ) : '';
+		$ext        = '~\.(?:jpe?g|png)\z~i';
+		$candidates = preg_split( '/(,[ \t\n\r\f]+|,\z)/', $srcset, -1, PREG_SPLIT_DELIM_CAPTURE );
+		if ( false === $candidates ) {
+			return $srcset;
+		}
 
-		foreach ( explode( ',', $srcset ) as $candidate ) {
-			$trimmed = trim( $candidate );
-			if ( '' === $trimmed ) {
-				continue;
-			}
-			if ( ! preg_match( '/^(\S+)(?:\s+(.*))?$/', $trimmed, $parts ) ) {
-				$result[] = $trimmed;
+		// Keep the separators, whitespace and descriptors as supplied by the block.
+		for ( $i = 0; $i < count( $candidates ); $i += 2 ) {
+			if ( ! preg_match( '/^([ \t\n\r\f]*)([^ \t\n\r\f]+)(.*)$/sD', $candidates[$i], $parts ) ) {
 				continue;
 			}
 
-			$url        = $parts[1];
-			$descriptor = $parts[2] ?? '';
-			$path       = wp_parse_url( $url, PHP_URL_PATH );
-			$host       = wp_parse_url( $url, PHP_URL_HOST );
+			[ , $leading, $url, $descriptor ] = $parts;
+			$url_parts = wp_parse_url( $url );
+			$path      = $url_parts['path'] ?? '';
+			$host      = $url_parts['host'] ?? null;
+			$scheme    = strtolower( $url_parts['scheme'] ?? '' );
 			if (
-				is_string( $path )
+				in_array( $scheme, [ '', 'http', 'https' ], true )
 				&& preg_match( $ext, $path )
 				&& ( ! $host || ! $base_host || $host === $base_host )
 				&& ( '' === $base_dir || rtrim( dirname( $path ), '/' ) === $base_dir )
 			) {
 				$sibling = preg_replace( $ext, '.webp', basename( $path ) );
 				if ( is_string( $sibling ) && isset( $webp_files[ $sibling ] ) ) {
-					$replaced = preg_replace( '~\.(?:jpe?g|png)(?=$|[?#])~i', '.webp', $url );
-					if ( is_string( $replaced ) && '' !== $replaced ) {
-						$url     = esc_url_raw( $replaced );
-						$changed = true;
-					}
+					$path_end       = strcspn( $url, '?#' );
+					$rewritten      = preg_replace( $ext, '.webp', substr( $url, 0, $path_end ) );
+					$candidates[$i] = $leading . $rewritten . substr( $url, $path_end ) . $descriptor;
 				}
 			}
-
-			$result[] = '' !== $descriptor ? $url . ' ' . $descriptor : $url;
 		}
 
-		return $changed ? implode( ', ', $result ) : $srcset;
+		return implode( '', $candidates );
 	}
 
 	/**

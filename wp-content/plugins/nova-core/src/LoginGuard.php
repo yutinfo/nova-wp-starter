@@ -83,8 +83,6 @@ final class LoginGuard {
 		$until = (int) $lockout['until'];
 		$now   = time();
 		if ( $until <= $now ) {
-			delete_transient( 'nova_lg_lock_' . $ip_hash );
-			$this->remove_from_lockout_index( $ip_hash );
 			return $user;
 		}
 
@@ -177,21 +175,29 @@ final class LoginGuard {
 			return;
 		}
 
-		RateLimiter::reset( 'lg_fail:' . $ip_hash );
+		$lock_key = 'nova_lg_lock_' . $ip_hash;
+		$existing = get_transient( $lock_key );
+		if ( is_array( $existing ) && (int) ( $existing['until'] ?? 0 ) > time() ) {
+			return;
+		}
 
-		$lockout_count = RateLimiter::hit( 'lg_esc:' . $ip_hash, DAY_IN_SECONDS );
-		$duration      = $lockout_count >= (int) $settings['max_lockouts_24h']
+		$escalation_key = 'lg_esc:' . $ip_hash;
+		$lock_seconds   = RateLimiter::count( $escalation_key ) + 1 >= (int) $settings['max_lockouts_24h']
 			? (int) $settings['long_lockout_hours'] * HOUR_IN_SECONDS
 			: (int) $settings['lockout_minutes'] * MINUTE_IN_SECONDS;
+		if ( ! RateLimiter::once( 'lg-lock:' . $ip_hash, $lock_seconds ) ) {
+			return;
+		}
 
-		$until = time() + $duration;
+		$lockout_count = RateLimiter::hit( $escalation_key, DAY_IN_SECONDS );
+		RateLimiter::reset( 'lg_fail:' . $ip_hash );
 		$entry = [
 			'hash'  => $ip_hash,
-			'until' => $until,
+			'until' => time() + $lock_seconds,
 			'count' => $lockout_count,
 		];
 
-		set_transient( 'nova_lg_lock_' . $ip_hash, $entry, $duration );
+		set_transient( $lock_key, $entry, $lock_seconds );
 		$this->add_to_lockout_index( $entry );
 
 		do_action(
@@ -199,7 +205,7 @@ final class LoginGuard {
 			'login_lockout',
 			[
 				'ip_hash'       => $ip_hash,
-				'duration'      => $duration,
+				'duration'      => $lock_seconds,
 				'lockout_count' => $lockout_count,
 			],
 			'warning'
@@ -221,6 +227,7 @@ final class LoginGuard {
 			'login_success',
 			[
 				'user_id' => $user->ID,
+				'system'  => true,
 				'role'    => $role,
 				'ip_hash' => $ip_hash,
 			],
@@ -679,6 +686,7 @@ final class LoginGuard {
 			delete_transient( 'nova_lg_lock_' . $hash );
 			RateLimiter::reset( 'lg_fail:' . $hash );
 			RateLimiter::reset( 'lg_esc:' . $hash );
+			RateLimiter::reset( 'once:lg-lock:' . $hash );
 			RateLimiter::reset( 'lg_rp:' . $hash );
 			RateLimiter::reset( 'lg_blocked:' . $hash );
 			$this->remove_from_lockout_index( $hash );

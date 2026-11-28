@@ -11,9 +11,13 @@ RUN set -eux; \
     rm -rf /var/lib/apt/lists/* /tmp/pear
 
 # Apache: compression, caching and security headers; hide version; no CGI.
+# The base image enables remoteip.conf, which trusts X-Forwarded-For from every private range
+# (any container or LAN peer could pick its own IP). We disable it; production mounts
+# docker/wordpress/remoteip-production.conf, which trusts only the reverse proxy's address.
 RUN set -eux; \
     a2enmod headers brotli deflate expires rewrite remoteip; \
-    a2disconf serve-cgi-bin || true
+    a2disconf serve-cgi-bin || true; \
+    a2disconf remoteip || true
 
 COPY nova.conf /etc/apache2/conf-available/zz-nova.conf
 RUN a2enconf zz-nova && apache2ctl -t

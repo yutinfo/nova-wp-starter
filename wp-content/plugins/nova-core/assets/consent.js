@@ -20,6 +20,8 @@
 	};
 	const activated = new Set();
 	let lastTrigger = null;
+	let pendingLog = Promise.resolve();
+	let lastReceipt = null;
 
 	const readCookie = () => {
 		const match = document.cookie.match( new RegExp( '(?:^|; )' + COOKIE + '=([^;]*)' ) );
@@ -110,7 +112,7 @@
 		} );
 	};
 
-	const sendLog = ( data ) => {
+	const sendLog = async ( data ) => {
 		if ( ! endpoint || typeof fetch !== 'function' ) {
 			return;
 		}
@@ -118,29 +120,37 @@
 			analytics: data.analytics,
 			marketing: data.marketing,
 			version: data.v,
+			nonce: data.nonce,
 			lang,
 		};
-		if ( data.id && data.sig ) {
-			body.id = data.id;
-			body.sig = data.sig;
+		const previousReceipt = lastReceipt || data;
+		if ( previousReceipt.id && previousReceipt.sig ) {
+			body.id = previousReceipt.id;
+			body.sig = previousReceipt.sig;
 		}
-		fetch( endpoint, {
-			method: 'POST',
-			headers: { 'Content-Type': 'application/json' },
-			body: JSON.stringify( body ),
-			credentials: 'omit',
-			keepalive: true,
-		} ).then( ( res ) => ( res.ok ? res.json() : null ) ).then( ( receipt ) => {
-			// The server issues the consent ID and its signature; keep the latest choice from the cookie.
-			if ( receipt && typeof receipt.id === 'string' && typeof receipt.sig === 'string' ) {
-				const current = readCookie();
-				if ( current ) {
-					current.id = receipt.id;
-					current.sig = receipt.sig;
-					writeCookie( current );
-				}
+		try {
+			const response = await fetch( endpoint, {
+				method: 'POST',
+				headers: { 'Content-Type': 'application/json' },
+				body: JSON.stringify( body ),
+				credentials: 'omit',
+				keepalive: true,
+			} );
+			const receipt = response.ok ? await response.json() : null;
+			if ( ! receipt || receipt.nonce !== data.nonce || typeof receipt.id !== 'string' || typeof receipt.sig !== 'string' ) {
+				return;
 			}
-		} ).catch( () => {} );
+
+			// Queued requests reuse the signed ID, even when the cookie already holds a newer choice.
+			lastReceipt = { id: receipt.id, sig: receipt.sig };
+			const current = readCookie();
+			if ( current && current.nonce === receipt.nonce ) {
+				writeCookie( { ...current, ...lastReceipt } );
+				return true;
+			}
+		} catch ( e ) {
+			// Keep the local choice if the receipt request fails.
+		}
 	};
 
 	const hideBanner = () => {
@@ -153,6 +163,7 @@
 		const previous = readCookie();
 		const data = {
 			v: version,
+			nonce: uuid(),
 			id: previous && typeof previous.id === 'string' ? previous.id : '',
 			sig: previous && typeof previous.sig === 'string' ? previous.sig : '',
 			ts: Math.floor( Date.now() / 1000 ),
@@ -170,13 +181,14 @@
 			activateScripts( data );
 		}
 
-		document.dispatchEvent( new CustomEvent( 'nova:consent', { detail: data } ) );
-		sendLog( data );
-
-		if ( revoked ) {
-			// Already-loaded third-party scripts cannot be unloaded: reload without them.
-			location.reload();
-		}
+		pendingLog = pendingLog.then( async () => {
+			const saved = await sendLog( data );
+			if ( revoked && saved && readCookie()?.nonce === data.nonce ) {
+				// Already-loaded third-party scripts cannot be unloaded: reload without them.
+				location.reload();
+			}
+		} );
+		document.dispatchEvent( new CustomEvent( 'nova:consent', { detail: { ...data } } ) );
 	};
 
 	const openPrefs = ( trigger ) => {

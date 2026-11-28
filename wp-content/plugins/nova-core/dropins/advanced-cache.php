@@ -152,7 +152,11 @@ final class DropIn {
 
 				$key = 'nova:pc:' . $gen . ':' . hash( 'sha256', $scheme . '://' . $host . $path );
 				$raw = $redis->get( $key );
-				return [ $redis, $key, is_string( $raw ) ? json_decode( $raw, true ) : null ];
+				$entry = is_string( $raw ) ? json_decode( $raw, true ) : null;
+				if ( is_array( $entry ) && (string) $gen !== $redis->get( RedisStore::GENERATION_KEY ) ) {
+					return null;
+				}
+				return [ $redis, $gen, $key, $entry ];
 			}
 		);
 
@@ -161,7 +165,7 @@ final class DropIn {
 			return;
 		}
 
-		[ $redis, $key, $entry ] = $lookup;
+		[ $redis, $generation, $key, $entry ] = $lookup;
 		if ( is_array( $entry ) && self::serve( $entry, 'HEAD' === $method ) ) {
 			exit;
 		}
@@ -179,12 +183,15 @@ final class DropIn {
 		}
 
 		$lock_deadline = hrtime( true ) + self::LOCK_TTL_MS * 1_000_000;
-		$lock_key = $key . ':lock';
-		$owns_lock = 'GET' === $method && true === RedisStore::quietly(
-			static fn (): bool => $redis->set( $lock_key, '1', [ 'nx', 'px' => self::LOCK_TTL_MS ] )
-		);
-		if ( ! $owns_lock ) {
-			$entry = self::wait_for_entry( $redis, $key, $lock_key );
+		$lock_key      = $key . ':lock';
+		$lock_token    = 'GET' === $method ? RedisStore::quietly(
+			static function () use ( $redis, $lock_key ): ?string {
+				$token = bin2hex( random_bytes( 16 ) );
+				return $redis->set( $lock_key, $token, [ 'nx', 'px' => self::LOCK_TTL_MS ] ) ? $token : null;
+			}
+		) : null;
+		if ( null === $lock_token ) {
+			$entry = self::wait_for_entry( $redis, $generation, $key, $lock_key );
 			if ( is_array( $entry ) && self::serve( $entry, 'HEAD' === $method ) ) {
 				exit;
 			}
@@ -192,37 +199,40 @@ final class DropIn {
 
 		define( 'NOVA_PAGE_CACHE_CANDIDATE', true );
 		header( 'X-Nova-Cache: MISS' );
-		if ( ! $owns_lock ) {
+		if ( null === $lock_token ) {
 			return;
 		}
 
 		$complete = true;
 		ob_start(
-			static function ( string $body, int $phase ) use ( $redis, $key, $host, $scheme, $lock_deadline, &$complete ): string {
+			static function ( string $body, int $phase ) use ( $redis, $generation, $key, $host, $scheme, $lock_token, $lock_deadline, &$complete ): string {
 				if ( ( $phase & PHP_OUTPUT_HANDLER_CLEAN ) || ! ( $phase & PHP_OUTPUT_HANDLER_FINAL ) ) {
 					$complete = false;
 					return $body;
 				}
 
 				if ( $complete && hrtime( true ) < $lock_deadline ) {
-					self::store( $redis, $key, $host, $scheme, $body );
+					self::store( $redis, $generation, $key, $lock_token, $host, $scheme, $body );
 				}
 				return $body;
 			}
 		);
 	}
 
-	private static function wait_for_entry( \Redis $redis, string $key, string $lock_key ): ?array {
+	private static function wait_for_entry( \Redis $redis, int $generation, string $key, string $lock_key ): ?array {
 		return RedisStore::quietly(
-			static function () use ( $redis, $key, $lock_key ): ?array {
+			static function () use ( $redis, $generation, $key, $lock_key ): ?array {
 				$deadline = hrtime( true ) + 300_000_000;
 				if ( ! $redis->setOption( \Redis::OPT_READ_TIMEOUT, 0.025 ) ) {
 					return null;
 				}
 				do {
-					$raw = $redis->get( $key );
+					$raw   = $redis->get( $key );
+					$entry = is_string( $raw ) ? json_decode( $raw, true ) : null;
+					if ( (string) $generation !== $redis->get( RedisStore::GENERATION_KEY ) ) {
+						return null;
+					}
 					if ( is_string( $raw ) ) {
-						$entry = json_decode( $raw, true );
 						return is_array( $entry ) ? $entry : null;
 					}
 					if ( ! $redis->exists( $lock_key ) || hrtime( true ) >= $deadline ) {
@@ -356,7 +366,7 @@ final class DropIn {
 		return true;
 	}
 
-	private static function store( \Redis $redis, string $key, string $host, string $scheme, string $body ): void {
+	private static function store( \Redis $redis, int $generation, string $key, string $lock_token, string $host, string $scheme, string $body ): void {
 		if ( headers_sent() || 200 !== http_response_code() || false === stripos( $body, '</html>' )
 			|| defined( 'DONOTCACHEPAGE' ) || ! function_exists( 'is_user_logged_in' ) || ! function_exists( 'home_url' )
 			|| did_action( 'nova_page_cache_bypass' ) || ! apply_filters( 'nova_page_cache_enabled', false )
@@ -384,8 +394,20 @@ final class DropIn {
 
 		$entry = json_encode( [ 'status' => 200, 'time' => time(), 'headers' => $headers, 'body' => $body ] );
 		if ( false !== $entry ) {
-			// $key includes the generation captured before WordPress started rendering.
-			RedisStore::quietly( static fn (): bool => $redis->setEx( $key, $ttl, $entry ) );
+			$script = <<<'LUA'
+			if redis.call('GET', KEYS[1]) ~= ARGV[1] or redis.call('GET', KEYS[2]) ~= ARGV[2] then
+				return 0
+			end
+			redis.call('SETEX', KEYS[3], ARGV[3], ARGV[4])
+			return 1
+			LUA;
+			RedisStore::quietly(
+				static fn (): mixed => $redis->eval(
+					$script,
+					[ RedisStore::GENERATION_KEY, $key . ':lock', $key, (string) $generation, $lock_token, (string) $ttl, $entry ],
+					3
+				)
+			);
 		}
 	}
 
