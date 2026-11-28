@@ -4,3 +4,5 @@
 tasks/shots-*/
 node_modules/
 *.log
+content/images/originals/
+tasks/lighthouse/

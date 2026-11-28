@@ -1,0 +1,21 @@
+<svg class="nova-transit" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 760" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false" fill="none">
+  <g class="nova-transit__lines">
+    <path class="nova-transit__route" d="M-120 740C280 740 310 542 604 510S934 587 1168 337 1440 204 1560 207"/>
+    <path class="nova-transit__route nova-transit__route--blue" d="M-90 627C218 635 327 668 555 560S807 300 1045 300 1321 452 1550 372"/>
+    <path class="nova-transit__route nova-transit__route--amber" d="M-100 420C209 469 352 717 677 631S943 410 1175 470 1370 654 1550 598"/>
+    <path class="nova-transit__route" d="M-100 560C305 580 382 392 649 408S933 530 1126 576 1424 555 1540 520"/>
+  </g>
+  <g class="nova-transit__stations">
+    <circle cx="604" cy="510" r="4"/>
+    <circle cx="1168" cy="337" r="5"/>
+    <circle cx="555" cy="560" r="4"/>
+    <circle cx="1045" cy="300" r="5"/>
+    <circle class="nova-transit__station--amber" cx="677" cy="631" r="4"/>
+    <circle cx="1126" cy="576" r="4"/>
+  </g>
+  <g class="nova-transit__pulses">
+    <path pathLength="1000" d="M-120 740C280 740 310 542 604 510S934 587 1168 337 1440 204 1560 207"/>
+    <path pathLength="1000" d="M-90 627C218 635 327 668 555 560S807 300 1045 300 1321 452 1550 372"/>
+    <path pathLength="1000" d="M-100 420C209 469 352 717 677 631S943 410 1175 470 1370 654 1550 598"/>
+  </g>
+</svg>

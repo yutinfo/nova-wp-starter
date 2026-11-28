@@ -1,0 +1,1313 @@
+/*
+Theme Name: Nova
+Description: A block theme for a company website, portfolio, and blog.
+Version: 1.0.0
+Requires at least: 7.0
+Requires PHP: 8.3
+License: GNU General Public License v2 or later
+License URI: https://www.gnu.org/licenses/gpl-2.0.html
+Text Domain: nova
+*/
+
+@layer tokens, base, layout, components, utilities;
+@view-transition { navigation: auto; }
+@media (prefers-reduced-motion: reduce) {
+  @view-transition { navigation: none; }
+}
+
+@property --nova-ring-angle {
+  syntax: "<angle>";
+  inherits: false;
+  initial-value: 0deg;
+}
+
+@layer tokens {
+  :root {
+    --nova-ease: var(--wp--custom--ease, cubic-bezier(.2,.7,.2,1));
+    --nova-ui: var(--wp--custom--duration--ui, 180ms);
+    --nova-reveal-time: var(--wp--custom--duration--reveal, 450ms);
+    --nova-frame-radius: var(--wp--custom--radius--frame, 1.25rem);
+    --nova-panel-radius: var(--wp--custom--radius--panel, 1.5rem);
+    --nova-pill: var(--wp--custom--radius--pill, 999px);
+    --nova-night-ink: #e8edff;
+    --nova-night-muted: var(--wp--preset--color--glow, #9db6ff);
+    --nova-night-outline: #2b385b;
+    --nova-route-blue: #2f5bff;
+    --nova-header-height: 5rem;
+    scroll-padding-block-start: calc(var(--nova-header-height) + var(--wp-admin--admin-bar--height, 0px) + 0.75rem);
+  }
+
+  body {
+    color-scheme: var(--wp--custom--color-scheme, light);
+    --nova-muted: var(--wp--preset--color--contrast-2);
+    --nova-focus: var(--wp--preset--color--primary);
+  }
+
+  html[data-theme="light"] { color-scheme: light; }
+  html[data-theme="dark"] { color-scheme: dark; }
+
+  /* Visitor choices override the inherited Global Styles presets. */
+  html[data-theme="light"] body {
+    color-scheme: light;
+    --wp--preset--color--base: #f7f8fb;
+    --wp--preset--color--base-2: #eef1f7;
+    --wp--preset--color--contrast: #0a1024;
+    --wp--preset--color--contrast-2: #4a5570;
+    --wp--preset--color--primary: #2f5bff;
+    --wp--preset--color--primary-dark: #1f3fd6;
+    --wp--preset--color--outline: #dce2ee;
+    --wp--custom--on-primary: #fff;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    html:not([data-theme]) { color-scheme: dark; }
+
+    html:not([data-theme]) body {
+      color-scheme: dark;
+      --wp--preset--color--base: #060a18;
+      --wp--preset--color--base-2: #0e1530;
+      --wp--preset--color--contrast: #e8edff;
+      --wp--preset--color--contrast-2: #9db6ff;
+      --wp--preset--color--primary: #9db6ff;
+      --wp--preset--color--primary-dark: #c4d2ff;
+      --wp--preset--color--outline: #2b385b;
+      --wp--custom--on-primary: #060a18;
+    }
+  }
+
+  html[data-theme="dark"] body {
+    color-scheme: dark;
+    --wp--preset--color--base: #060a18;
+    --wp--preset--color--base-2: #0e1530;
+    --wp--preset--color--contrast: #e8edff;
+    --wp--preset--color--contrast-2: #9db6ff;
+    --wp--preset--color--primary: #9db6ff;
+    --wp--preset--color--primary-dark: #c4d2ff;
+    --wp--preset--color--outline: #2b385b;
+    --wp--custom--on-primary: #060a18;
+  }
+
+  @media (width < 782px) {
+    :root { --nova-header-height: 4rem; }
+  }
+}
+
+@layer base {
+  :where(a[href], area[href], button, input, select, textarea, summary, [tabindex], [contenteditable]):focus-visible {
+    outline: 2px solid var(--nova-focus, currentColor);
+    outline-offset: 3px;
+  }
+
+  .has-primary-background-color { --nova-focus: var(--wp--custom--on-primary); }
+
+  :is(h1, h2, h3, h4, h5, h6, .nova-display):lang(th) { letter-spacing: normal !important; }
+
+  :where(.wp-block-heading, .wp-block-post-title, .wp-block-site-title, .nova-footer-contact) {
+    overflow-wrap: anywhere;
+  }
+
+  :where(.wp-element-button, .wp-block-button__link, .wp-block-search__button) {
+    min-block-size: 44px;
+    box-sizing: border-box;
+  }
+
+  .wp-block-details summary { cursor: pointer; font-weight: 600; }
+
+  .wp-block-query-pagination a,
+  .wp-block-query-pagination-numbers .page-numbers {
+    display: inline-grid;
+    place-items: center;
+    min-inline-size: 2rem;
+    min-block-size: 2rem;
+  }
+
+  .wp-block-query-pagination-numbers .current { font-weight: 700; text-decoration: underline; }
+  .nova-search .wp-block-search__inside-wrapper { flex-wrap: wrap; gap: 0.5rem; }
+  .nova-search .wp-block-search__button { margin-inline: 0; }
+
+}
+
+@layer layout {
+  .nova-archive-list,
+  .nova-content-section,
+  .nova-related { padding-block: var(--wp--preset--spacing--70); }
+
+  .nova-feature .nova-reading-body { inline-size: min(100%, 68ch); margin-inline: auto; }
+  .nova-feature .nova-reading-body > :where(:not(.alignleft, .alignright)) { max-inline-size: 100%; }
+
+  .nova-reading-progress {
+    pointer-events: none;
+    display: none;
+    position: fixed;
+    z-index: 19;
+    inset-block-start: calc(var(--nova-header-height) + var(--nova-admin-inset, 0px));
+    inset-inline: 0;
+    block-size: 3px;
+    background: var(--wp--preset--color--primary);
+    transform-origin: left;
+  }
+
+  .admin-bar { --nova-admin-inset: var(--wp-admin--admin-bar--height, 32px); }
+  @media (max-width: 600px) {
+    .admin-bar { --nova-admin-inset: 0px; }
+  }
+
+  .nova-split.wp-block-columns {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--wp--preset--spacing--50);
+  }
+
+  .nova-split > .wp-block-column { min-inline-size: 0; }
+
+  @media (min-width: 52rem) {
+    .nova-split.wp-block-columns { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); }
+  }
+
+  .nova-bento > .wp-block-post-template,
+  .nova-card-grid.wp-block-post-template {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) !important;
+    gap: var(--wp--preset--spacing--40) !important;
+  }
+
+  :is(.nova-card-grid, .nova-bento > .wp-block-post-template) > .wp-block-post {
+    min-inline-size: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .nova-card-grid > .wp-block-post:not(:has(> :is(.nova-media-zoom, .nova-spotlight))) {
+    padding: var(--wp--preset--spacing--40);
+    border: 1px solid var(--wp--preset--color--outline);
+    border-radius: var(--nova-frame-radius);
+    background: var(--wp--preset--color--base);
+  }
+
+  @media (min-width: 42rem) {
+    .nova-card-grid.wp-block-post-template { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+  }
+
+  @media (min-width: 55rem) {
+    .nova-bento > .wp-block-post-template {
+      grid-template-columns: repeat(6, minmax(0, 1fr)) !important;
+      grid-auto-rows: minmax(6rem, auto);
+    }
+
+    .nova-bento > .wp-block-post-template > .wp-block-post { grid-column: span 3; }
+    .nova-bento > .wp-block-post-template > .wp-block-post:first-child { grid-area: span 2 / span 4; }
+    .nova-bento > .wp-block-post-template > .wp-block-post:nth-child(2) { grid-area: span 2 / span 2; }
+    .nova-bento > .wp-block-post-template > .wp-block-post:only-child { grid-column: 1 / -1; }
+    .nova-card-grid.wp-block-post-template:not(.nova-card-grid-two) {
+      grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+    }
+  }
+}
+
+@layer components {
+  .nova-header {
+    position: sticky;
+    inset-block-start: var(--nova-admin-inset, 0px);
+    z-index: 20;
+    isolation: isolate;
+    view-transition-name: nova-header;
+    --nova-header-ink: var(--wp--preset--color--contrast);
+    --nova-header-surface: var(--wp--preset--color--base);
+    --nova-header-outline: var(--wp--preset--color--outline);
+    --nova-focus: var(--wp--preset--color--primary);
+    color: var(--nova-header-ink);
+  }
+
+  .nova-header::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    inset: 0;
+    pointer-events: none;
+    border-block-end: 1px solid var(--nova-header-outline);
+    background: var(--nova-header-surface);
+    background: color-mix(in srgb, var(--nova-header-surface) 92%, transparent);
+    backdrop-filter: blur(16px);
+  }
+
+  .wp-site-blocks:has(> .nova-front > .wp-block-post-content > .nova-hero:first-child) > .nova-header:not(.is-scrolled) {
+    --nova-header-ink: var(--nova-night-ink);
+    --nova-header-surface: var(--wp--preset--color--night);
+    --nova-header-outline: var(--nova-night-outline);
+    --nova-focus: var(--nova-night-muted);
+  }
+
+  .wp-site-blocks:has(> .nova-front > .wp-block-post-content > .nova-hero:first-child) > .nova-header:not(.is-scrolled)::before {
+    opacity: 0;
+  }
+
+  .nova-front > .wp-block-post-content > .nova-hero:first-child {
+    padding-block-start: calc(var(--nova-header-height) + var(--wp--preset--spacing--40)) !important;
+  }
+
+  .nova-header-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: clamp(0.375rem, 2vw, 1rem);
+    block-size: var(--nova-header-height);
+  }
+
+  :is(.nova-header-brand, .nova-header-actions) {
+    display: flex;
+    align-items: center;
+    gap: clamp(0.25rem, 1vw, 0.875rem);
+    min-inline-size: 0;
+  }
+
+  .nova-header-actions { justify-content: flex-end; }
+  .nova-header-brand .wp-block-site-logo img { inline-size: 2rem; block-size: auto; }
+
+  .nova-header-brand .wp-block-site-title {
+    flex: 1;
+    min-inline-size: 0;
+    font-size: clamp(1rem, 0.9rem + 0.45vw, 1.375rem);
+    line-height: 1.2;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .nova-header-brand .wp-block-site-title a,
+  .nova-footer .wp-block-site-title a { color: inherit !important; text-decoration: none; }
+
+  :is(.nova-language-switcher, .nova-theme-control) { flex: 0 0 auto; }
+
+  .nova-theme-toggle,
+  .nova-header .wp-block-navigation__responsive-container-open,
+  .nova-header .wp-block-navigation__responsive-container-close {
+    inline-size: 44px;
+    block-size: 44px;
+    place-items: center;
+    padding: 0;
+    color: inherit;
+    border-radius: var(--nova-pill);
+  }
+
+  .nova-theme-toggle {
+    display: inline-grid;
+    border: 1px solid var(--nova-header-outline);
+    background: transparent;
+    cursor: pointer;
+  }
+
+  .nova-theme-toggle svg {
+    inline-size: 1.125rem;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.6;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  .nova-theme-toggle[aria-pressed="true"] .nova-theme-moon,
+  .nova-theme-toggle[aria-pressed="false"] .nova-theme-sun { display: none; }
+
+  .nova-header .nova-contact-link > .wp-block-button__link {
+    padding-inline: clamp(0.625rem, 2vw, 1rem);
+    font-size: 0.875rem;
+    white-space: nowrap;
+  }
+
+  .nova-header .wp-block-navigation__responsive-container.is-menu-open {
+    position: fixed;
+    inset: 0;
+    block-size: 100dvh;
+    box-sizing: border-box;
+    padding: max(1rem, env(safe-area-inset-top)) max(1rem, env(safe-area-inset-right))
+      max(1rem, env(safe-area-inset-bottom)) max(1rem, env(safe-area-inset-left));
+    color: var(--nova-night-ink) !important;
+    background: var(--wp--preset--color--night) !important;
+    --nova-focus: var(--nova-night-muted);
+    overflow: auto;
+    overscroll-behavior: contain;
+  }
+
+  .nova-header .is-menu-open .wp-block-navigation__responsive-container-content {
+    align-items: start;
+    padding-block: 4.5rem 1rem;
+  }
+
+  .nova-header .is-menu-open .wp-block-navigation__container { align-items: start; gap: 0.5rem; }
+
+  .nova-header .is-menu-open .wp-block-navigation-item__content {
+    display: inline-flex;
+    align-items: center;
+    min-block-size: 44px;
+    font-family: var(--wp--preset--font-family--sora);
+    font-size: clamp(1.25rem, 0.95rem + 2vw, 2.5rem);
+    line-height: 1.35;
+    overflow-wrap: anywhere;
+  }
+
+  @media (width < 70rem) {
+    .nova-header .wp-block-navigation__responsive-container-open { display: grid !important; }
+    .nova-header .wp-block-navigation__responsive-container:not(.is-menu-open) { display: none !important; }
+  }
+
+  /* Night sections keep the same ink and link colors in both visitor schemes. */
+  :where(.nova-hero, .nova-section-night, .nova-dark-section, .nova-cta-ring) {
+    color: var(--nova-night-ink);
+    --nova-muted: var(--nova-night-muted);
+    --nova-focus: var(--nova-night-muted);
+    --wp--preset--color--primary: var(--nova-night-muted);
+    --wp--preset--color--primary-dark: #c4d2ff;
+    --wp--preset--color--contrast-2: var(--nova-night-muted);
+    --wp--preset--color--outline: var(--nova-night-outline);
+    --wp--custom--on-primary: #060a18;
+  }
+
+  .nova-dark-section.has-contrast-background-color { background: var(--wp--preset--color--night) !important; }
+  .nova-primary-section { color: var(--wp--custom--on-primary); }
+  .nova-primary-section a:not(.wp-element-button) { color: inherit !important; }
+
+  :is(.nova-hero, .nova-section-night) {
+    position: relative;
+    isolation: isolate;
+    background-color: var(--wp--preset--color--night);
+  }
+
+  .nova-hero {
+    min-block-size: 92svh;
+    display: grid;
+    align-content: center;
+    overflow: clip;
+  }
+
+  .nova-hero--short { min-block-size: 46svh; }
+  .nova-hero > :not(.nova-transit) { position: relative; inline-size: 100%; min-inline-size: 0; }
+
+  .nova-hero::before,
+  .nova-section-night::before,
+  .nova-section-night::after {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    pointer-events: none;
+  }
+
+  .nova-hero::before {
+    inset: 0;
+    background: radial-gradient(ellipse at 65% 66%, rgb(47 91 255 / 0.24), transparent 66%);
+  }
+
+  .nova-transit {
+    position: absolute;
+    z-index: -1;
+    inset: 0;
+    inline-size: 100%;
+    block-size: 100%;
+    pointer-events: none;
+    mask-image: linear-gradient(180deg, transparent, #000 32%, #000 78%, transparent);
+  }
+
+  /* Desktop: keep the lines out from behind the headline and lead text. */
+  @media (width >= 782px) {
+    .nova-hero:not(.nova-hero--short) > .nova-transit {
+      mask-image:
+        linear-gradient(180deg, transparent, #000 32%, #000 78%, transparent),
+        linear-gradient(90deg, transparent 18%, #000 52%);
+      mask-composite: intersect;
+    }
+  }
+
+  .nova-hero > .nova-transit { margin: 0 !important; max-inline-size: none !important; }
+
+  .nova-transit__route {
+    stroke: var(--wp--preset--color--glow);
+    stroke-opacity: 0.22;
+    stroke-width: 2;
+    vector-effect: non-scaling-stroke;
+  }
+
+  .nova-transit__route--blue { stroke: var(--nova-route-blue); stroke-opacity: 0.45; }
+  .nova-transit__route--amber { stroke: var(--wp--preset--color--accent); stroke-opacity: 0.27; }
+  .nova-transit__stations { fill: var(--wp--preset--color--glow); opacity: 0.67; }
+  .nova-transit__station--amber { fill: var(--wp--preset--color--accent); }
+
+  .nova-transit__pulses path {
+    stroke: var(--wp--preset--color--glow);
+    stroke-width: 2;
+    stroke-linecap: round;
+    vector-effect: non-scaling-stroke;
+    stroke-dasharray: 12 988;
+    stroke-dashoffset: 1000;
+    animation: nova-transit-run 14s linear infinite;
+  }
+
+  .nova-transit__pulses :nth-child(2) { animation-delay: -4s; }
+  .nova-transit__pulses :nth-child(3) { stroke: var(--wp--preset--color--accent); animation-delay: -8s; }
+
+  .nova-section-night::before { inset: 0; opacity: 0.055; background: url("assets/img/noise.svg") repeat; }
+
+  .nova-section-night::after {
+    inset: 0 0 auto;
+    block-size: 1px;
+    background: linear-gradient(90deg, transparent, rgb(157 182 255 / 0.36), transparent);
+  }
+
+  .nova-eyebrow {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    inline-size: fit-content !important;
+    padding: 0.25rem 0.75rem;
+    color: var(--nova-muted);
+    border: 1px solid var(--wp--preset--color--outline);
+    border-radius: var(--nova-pill);
+    font-size: 0.8125rem;
+    font-weight: 600;
+    line-height: 1.65;
+    text-transform: uppercase;
+    letter-spacing: 0.045em;
+  }
+
+  .nova-eyebrow:lang(th) { letter-spacing: normal; }
+
+  .nova-eyebrow::before {
+    content: "";
+    flex: 0 0 0.5rem;
+    block-size: 0.5rem;
+    border-radius: 50%;
+    background: var(--wp--preset--color--accent);
+    animation: nova-station-pulse 3.4s var(--nova-ease) infinite;
+  }
+
+  .nova-display {
+    font-size: var(--wp--preset--font-size--display) !important;
+    letter-spacing: -0.02em;
+    line-height: 1.3;
+  }
+
+  /* Background (not ::after) so the swash repeats on every line when the phrase wraps. */
+  .nova-accent-text {
+    color: inherit;
+    background: url("assets/img/underline-accent.svg") left bottom / 100% 0.28em no-repeat;
+    padding-block-end: 0.12em;
+    -webkit-box-decoration-break: clone;
+    box-decoration-break: clone;
+  }
+
+  .nova-lead { color: var(--nova-muted); font-size: 1.25rem; max-inline-size: 60ch; }
+
+  .wp-block-button.is-style-glow > .wp-block-button__link {
+    color: #fff !important;
+    background: var(--nova-route-blue) !important;
+  }
+
+  .wp-block-button.is-style-glow > .wp-block-button__link::after {
+    content: "";
+    display: inline-block;
+    vertical-align: -0.12em;
+    inline-size: 0.85em;
+    block-size: 0.85em;
+    margin-inline-start: 0.55em;
+    background-color: currentColor;
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M2 8h11m-5-5 5 5-5 5' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / contain no-repeat;
+    transition: transform var(--nova-ui) var(--nova-ease);
+  }
+
+  .wp-block-button.is-style-ghost-light > .wp-block-button__link {
+    color: var(--nova-night-ink) !important;
+    background-color: transparent !important;
+    /* !important: unlayered global styles (theme.json button) otherwise win over this layer. */
+    box-shadow: inset 0 0 0 1px var(--nova-night-muted) !important;
+  }
+
+  .nova-glass,
+  .nova-float-chip {
+    background: var(--wp--preset--color--base-2);
+    background: color-mix(in srgb, var(--wp--preset--color--base-2) 84%, transparent);
+    border: 1px solid var(--wp--preset--color--outline);
+    border-radius: var(--nova-frame-radius);
+    backdrop-filter: blur(12px);
+  }
+
+  :is(.nova-hero, .nova-section-night, .nova-dark-section) :is(.nova-glass, .nova-float-chip) {
+    background: var(--wp--preset--color--night-2);
+    background: color-mix(in srgb, var(--wp--preset--color--night-2) 88%, transparent);
+  }
+
+  .nova-frame {
+    position: relative;
+    border: 1px solid var(--wp--preset--color--outline);
+    border-radius: var(--nova-frame-radius);
+  }
+
+  .nova-frame img { display: block; inline-size: 100%; block-size: auto; border-radius: inherit; }
+  .nova-rounded img { border-radius: var(--nova-frame-radius); }
+  .nova-hero .nova-frame img { aspect-ratio: 16 / 10; object-fit: cover; }
+  :has(> .nova-frame + .nova-float-chip) { position: relative; }
+
+  .nova-float-chip {
+    position: absolute;
+    z-index: 1;
+    inset-inline-end: 0.75rem;
+    inset-block-end: 0.75rem;
+    max-inline-size: calc(100% - 1.5rem);
+    margin: 0 !important;
+    padding: 0.5rem 0.875rem;
+    font-weight: 600;
+    animation: nova-chip-float 5s var(--nova-ease) infinite;
+  }
+
+  .nova-float-chip > p { margin: 0; }
+
+  :is(.nova-spotlight, .nova-media-zoom) {
+    position: relative;
+    isolation: isolate;
+    block-size: 100%;
+    box-sizing: border-box;
+    border: 1px solid var(--wp--preset--color--outline);
+    border-radius: var(--nova-frame-radius);
+  }
+
+  .nova-spotlight::before,
+  .nova-spotlight::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    border-radius: inherit;
+    opacity: 0;
+    transition: opacity var(--nova-ui) var(--nova-ease);
+  }
+
+  .nova-spotlight::before {
+    z-index: -1;
+    background: radial-gradient(circle 15rem at var(--mx, 50%) var(--my, 0%), rgb(47 91 255 / 0.13), transparent);
+  }
+
+  .nova-spotlight::after { border: 1px solid var(--wp--preset--color--primary); }
+  .nova-spotlight:focus-within::after { opacity: 0.85; }
+  .nova-media-zoom { background: var(--wp--preset--color--base); }
+  .nova-media-zoom:has(> .wp-block-post-featured-image) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-content: start;
+  }
+
+  .nova-media-zoom > :not(.wp-block-post-featured-image) { margin-inline: var(--wp--preset--spacing--40); }
+  .nova-media-zoom > :first-child:not(.wp-block-post-featured-image) { margin-block-start: var(--wp--preset--spacing--40); }
+  .nova-media-zoom > :last-child { margin-block-end: var(--wp--preset--spacing--40); }
+
+  .nova-media-zoom .wp-block-post-featured-image {
+    position: relative;
+    overflow: clip;
+    border-start-start-radius: inherit;
+    border-start-end-radius: inherit;
+  }
+
+  .nova-media-zoom > .wp-block-post-featured-image,
+  .nova-media-zoom:has(> .wp-block-post-featured-image) > .wp-block-post-title { grid-area: 1 / 1; }
+
+  .nova-media-zoom:has(> .wp-block-post-featured-image) > .wp-block-post-title {
+    position: relative;
+    align-self: end;
+    margin: 0 !important;
+    padding: 1.25rem var(--wp--preset--spacing--40) 0.75rem;
+    color: #fff;
+    background: linear-gradient(transparent, rgb(6 10 24 / 0.84) 1.2rem);
+    --nova-focus: #fff;
+  }
+
+  .nova-media-zoom .wp-block-post-featured-image::after {
+    content: "";
+    position: absolute;
+    inset: 45% 0 0;
+    pointer-events: none;
+    background: linear-gradient(transparent, rgb(6 10 24 / 0.32));
+  }
+
+  :is(.nova-media-zoom, .nova-spotlight) .wp-block-post-featured-image img {
+    display: block;
+    inline-size: 100%;
+    aspect-ratio: 4 / 3;
+    object-fit: cover;
+  }
+
+  .nova-media-zoom img { transition: transform var(--nova-reveal-time) var(--nova-ease); }
+  .nova-spotlight .wp-block-post-featured-image img { border-radius: calc(var(--nova-frame-radius) - 0.25rem); }
+  .nova-archive-list .nova-spotlight { padding: var(--wp--preset--spacing--40); }
+
+  .nova-marquee { --nova-marquee-gap: var(--wp--preset--spacing--40); min-inline-size: 0; }
+
+  .nova-marquee:not(.wp-block-query, .nova-marquee--ready),
+  .nova-marquee > .wp-block-post-template,
+  .nova-marquee__viewport {
+    max-inline-size: 100%;
+    overflow-x: auto;
+    padding: 0.375rem;
+    box-sizing: border-box;
+  }
+
+  .nova-marquee:not(.wp-block-query, .nova-marquee--ready),
+  .nova-marquee > .wp-block-post-template,
+  .nova-marquee__track {
+    display: flex !important;
+    flex-wrap: nowrap !important;
+    align-items: stretch;
+    gap: var(--nova-marquee-gap) !important;
+    margin-block: 0;
+  }
+
+  .nova-marquee--ready { display: block !important; }
+  .nova-marquee__viewport { container-type: inline-size; }
+  .nova-marquee__track { inline-size: max-content; padding-inline-end: var(--nova-marquee-gap); }
+
+  .nova-marquee--loop .nova-marquee__track > * {
+    min-inline-size: max(0px, calc(100cqi / var(--nova-marquee-count) - var(--nova-marquee-gap)));
+  }
+
+  .nova-marquee__track > *,
+  .nova-marquee:not(.wp-block-query, .nova-marquee--ready) > *,
+  .nova-marquee > .wp-block-post-template > * {
+    flex: 0 0 auto;
+    max-inline-size: min(25rem, 75vw);
+    margin: 0 !important;
+  }
+
+  .nova-marquee p:where(.nova-marquee__track > *, .nova-marquee:not(.wp-block-query, .nova-marquee--ready) > *) {
+    color: var(--nova-muted);
+    font-family: var(--wp--preset--font-family--sora);
+    font-weight: 650;
+  }
+
+  .nova-marquee .wp-block-post > .nova-glass { block-size: 100%; box-sizing: border-box; }
+
+  .nova-marquee__pause {
+    display: none;
+    position: absolute;
+    inset-block-end: 0.125rem;
+    inset-inline-end: 0.375rem;
+    padding: 0.25rem 0.625rem;
+    min-block-size: 2rem;
+    border: 1px solid currentColor;
+    border-radius: var(--nova-pill);
+    color: inherit;
+    background: transparent;
+    font: inherit;
+    font-size: 0.8125rem;
+    cursor: pointer;
+  }
+
+  .nova-marquee--loop .nova-marquee__pause { display: inline-block; }
+  .nova-marquee__pause[aria-pressed="true"] { background: var(--wp--preset--color--outline); }
+
+  .nova-marquee--loop:not(.nova-marquee--paused) .nova-marquee__viewport:not(:focus-within) {
+    overflow: clip;
+    mask-image: linear-gradient(90deg, transparent, #000 4%, #000 96%, transparent);
+  }
+
+  .nova-marquee--loop:not(.nova-marquee--paused) .nova-marquee__viewport:not(:focus-within) .nova-marquee__track {
+    animation: nova-marquee-scroll 42s linear infinite;
+  }
+
+  .nova-marquee:focus-within .nova-marquee__track { animation-play-state: paused !important; }
+  .nova-marquee--paused [inert],
+  .nova-marquee__viewport:focus-within [inert] { display: none; }
+
+  .nova-counter {
+    font-family: var(--wp--preset--font-family--sora);
+    font-size: var(--wp--preset--font-size--xx-large);
+    font-weight: 650;
+    font-variant-numeric: tabular-nums;
+    line-height: 1.3;
+    white-space: nowrap; /* "7 years" must not break under the number */
+  }
+
+  .nova-route {
+    --nova-route-gutter: 1.75rem;
+    position: relative;
+    isolation: isolate;
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--wp--preset--spacing--40);
+  }
+
+  .nova-route::before,
+  .nova-route::after {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    inset-block: 1rem;
+    inset-inline-start: 0.375rem;
+    inline-size: 2px;
+    border-radius: var(--nova-pill);
+    pointer-events: none;
+  }
+
+  .nova-route::before { background: var(--wp--preset--color--primary); opacity: 0.33; }
+
+  .nova-route::after {
+    background: linear-gradient(transparent, var(--wp--preset--color--accent), transparent) center / 100% 60% no-repeat;
+    animation: nova-route-run 7s linear infinite;
+  }
+
+  .nova-route__stop {
+    position: relative;
+    min-inline-size: 0;
+    padding-inline-start: var(--nova-route-gutter);
+    margin-block: 0 !important;
+  }
+
+  .nova-route__stop::before {
+    content: "";
+    position: absolute;
+    inset-block-start: 0.625rem;
+    inset-inline-start: 0;
+    inline-size: 0.625rem;
+    block-size: 0.625rem;
+    border: 2px solid var(--wp--preset--color--base);
+    border-radius: 50%;
+    background: var(--wp--preset--color--accent);
+    box-sizing: content-box;
+  }
+
+  .nova-route__stop > p:first-child {
+    display: inline-grid;
+    place-items: center;
+    min-inline-size: 2rem;
+    min-block-size: 2rem;
+    padding-inline: 0.25rem;
+    border: 1px solid var(--wp--preset--color--outline);
+    border-radius: var(--nova-pill);
+    color: var(--nova-muted);
+    font-size: 0.875rem;
+    font-weight: 600;
+  }
+
+  .nova-route__stop :is(h2, h3, h4) { margin-block-start: 0.75rem; }
+
+  @media (min-width: 52rem) {
+    .nova-route { grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr)); }
+
+    .nova-route::before,
+    .nova-route::after { inset: 0.375rem 0 auto; inline-size: auto; block-size: 2px; }
+
+    .nova-route::after {
+      background: linear-gradient(90deg, transparent, var(--wp--preset--color--accent), transparent) center / 60% 100% no-repeat;
+      animation-name: nova-route-run-inline;
+    }
+
+    .nova-route__stop { padding: var(--nova-route-gutter) 0 0; }
+    .nova-route__stop::before { inset-block-start: 0; }
+  }
+
+  .nova-cta-ring {
+    position: relative;
+    isolation: isolate;
+    padding: var(--wp--preset--spacing--60) var(--wp--preset--spacing--50);
+    border: 1px solid var(--nova-night-outline);
+    border-radius: var(--nova-panel-radius);
+    background: var(--wp--preset--color--night-2);
+  }
+
+  .nova-cta-ring::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    inset: -1px;
+    padding: 1px;
+    border-radius: inherit;
+    pointer-events: none;
+    background: conic-gradient(from var(--nova-ring-angle), transparent 55%, var(--nova-night-muted) 80%, var(--wp--preset--color--accent), transparent);
+    mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+    mask-composite: exclude;
+    animation: nova-ring-turn 12s linear infinite;
+  }
+
+  .nova-footer { overflow: clip; }
+  .nova-footer .wp-block-columns { gap: var(--wp--preset--spacing--50); }
+  .nova-footer .wp-block-column { min-inline-size: 0; }
+  .nova-footer .wp-block-column > .wp-block-heading { font-size: 1rem; }
+  .nova-copyright, .nova-post-meta { color: var(--nova-muted); font-size: var(--wp--preset--font-size--small); }
+
+  .nova-wordmark {
+    max-inline-size: none !important;
+    inline-size: max-content;
+    margin-inline: auto !important;
+    transform: translateY(0.17em);
+    color: var(--nova-night-muted);
+    font-family: var(--wp--preset--font-family--sora);
+    font-size: clamp(3rem, 13vw, 11rem);
+    font-weight: 650;
+    line-height: 1.04;
+    letter-spacing: -0.055em;
+    white-space: nowrap;
+  }
+
+  @supports (-webkit-text-stroke: 1px black) {
+    .nova-wordmark { color: transparent; -webkit-text-stroke: 1px rgb(157 182 255 / 0.72); }
+  }
+
+  .nova-feature-image { overflow: clip; border-radius: var(--nova-frame-radius); }
+
+  .nova-feature-image img {
+    display: block;
+    inline-size: 100%;
+    aspect-ratio: 16 / 9;
+    object-fit: cover;
+  }
+
+  .nova-related { border-block-start: 1px solid var(--wp--preset--color--outline); }
+
+  @keyframes nova-transit-run { to { stroke-dashoffset: 0; } }
+  @keyframes nova-station-pulse { 50% { opacity: 0.62; transform: scale(0.82); } }
+  @keyframes nova-chip-float { 50% { transform: translateY(-0.375rem); } }
+  @keyframes nova-marquee-scroll { to { transform: translateX(-50%); } }
+  @keyframes nova-ring-turn { to { --nova-ring-angle: 360deg; } }
+
+  @keyframes nova-route-run {
+    from { transform: translateY(-50%) scaleY(0.12); opacity: 0; }
+    15%, 85% { opacity: 1; }
+    to { transform: translateY(50%) scaleY(0.12); opacity: 0; }
+  }
+
+  @keyframes nova-route-run-inline {
+    from { transform: translateX(-50%) scaleX(0.12); opacity: 0; }
+    15%, 85% { opacity: 1; }
+    to { transform: translateX(50%) scaleX(0.12); opacity: 0; }
+  }
+
+  @media (hover: hover) {
+    .nova-header-brand .wp-block-site-title a:hover { text-decoration: underline; }
+    .nova-theme-toggle:hover { background: color-mix(in srgb, currentColor 10%, transparent); }
+    .nova-marquee:hover .nova-marquee__track { animation-play-state: paused !important; }
+
+    .wp-block-button.is-style-glow > .wp-block-button__link:hover {
+      background: #1f3fd6 !important;
+      box-shadow: var(--wp--preset--shadow--raised);
+    }
+
+    .wp-block-button.is-style-ghost-light > .wp-block-button__link:hover {
+      background: rgb(157 182 255 / 0.12) !important;
+    }
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .nova-spotlight:hover::before, .nova-spotlight:hover::after { opacity: 1; }
+  }
+
+  @media (prefers-reduced-motion: no-preference) and (hover: hover) {
+    .wp-block-button.is-style-glow > .wp-block-button__link:hover::after { transform: translateX(4px); }
+    .nova-media-zoom:hover img { transform: scale(1.04); }
+  }
+
+  @media (min-width: 64rem) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+    .nova-frame { transform: perspective(70rem) rotateY(-4deg) rotateX(2deg); box-shadow: var(--wp--preset--shadow--subtle); }
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .nova-marquee[data-nova-pause-label] { position: relative; padding-block-end: 2.5rem; }
+
+    .nova-header .is-menu-open .wp-block-navigation__container > li {
+      animation: nova-menu-enter var(--nova-reveal-time) var(--nova-ease) both;
+      animation-delay: calc(var(--nova-step, 0) * 60ms);
+    }
+
+    @keyframes nova-menu-enter {
+      from { opacity: 0; transform: translateY(0.625rem); }
+      to { opacity: 1; transform: none; }
+    }
+  }
+}
+
+@layer utilities {
+  :where(.nova-stagger, .nova-header .wp-block-navigation__container) > :nth-child(2) { --nova-step: 1; }
+  :where(.nova-stagger, .nova-header .wp-block-navigation__container) > :nth-child(3) { --nova-step: 2; }
+  :where(.nova-stagger, .nova-header .wp-block-navigation__container) > :nth-child(4) { --nova-step: 3; }
+  :where(.nova-stagger, .nova-header .wp-block-navigation__container) > :nth-child(5) { --nova-step: 4; }
+  :where(.nova-stagger, .nova-header .wp-block-navigation__container) > :nth-child(n + 6) { --nova-step: 5; }
+
+  @keyframes nova-fade-up {
+    from { opacity: 0; transform: translateY(24px); }
+    to { opacity: 1; transform: none; }
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    @supports (animation-timeline: view()) and (animation-range: entry 0% entry 60%) {
+      /* Match the fallback targets in effects.js. Keep section backgrounds opaque. */
+      :where(.nova-reveal, .nova-stagger > *,
+        :is(.nova-reveal, .nova-stagger > *):is(.has-background, .alignfull, .nova-section-night, .nova-dark-section, .nova-hero, .nova-cta-ring) > *
+      ):not(:where(.has-background, .alignfull, .nova-section-night, .nova-dark-section, .nova-hero, .nova-cta-ring, .nova-stagger, .nova-marquee *)) {
+        animation: nova-fade-up linear both;
+        animation-timeline: view();
+        animation-range: entry calc(var(--nova-step, 0) * 4%) entry 60%;
+
+        &:focus-within { animation: none; }
+      }
+    }
+
+    /* Above the fold: slide only, never fade — an opacity:0 hero image delays LCP. */
+    .nova-hero :is(.nova-reveal, .nova-stagger > *, .nova-reveal-pending) {
+      animation-name: nova-rise !important;
+      opacity: 1 !important;
+    }
+
+    @keyframes nova-rise {
+      from { transform: translateY(16px); }
+      to { transform: none; }
+    }
+
+    .nova-reveal-pending { opacity: 0; transform: translateY(24px); }
+
+    .nova-reveal-pending.nova-is-visible {
+      animation: nova-fade-up 220ms var(--nova-ease) both;
+      animation-delay: calc(var(--nova-step, 0) * 15ms);
+    }
+
+    .nova-reveal-pending:focus-within {
+      animation: none;
+      opacity: 1;
+      transform: none;
+    }
+  }
+
+  @supports (animation-timeline: scroll(root block)) and (animation-range: 0px 64px) {
+    @keyframes nova-read { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+
+    @media (prefers-reduced-motion: no-preference) {
+      .nova-reading-progress {
+        display: block;
+        animation: nova-read linear both;
+        animation-timeline: scroll(root block);
+      }
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .nova-transit__pulses path,
+    .nova-eyebrow::before,
+    .nova-float-chip,
+    .nova-route::after,
+    .nova-cta-ring::before { animation-play-state: paused; }
+
+    .nova-route::after { opacity: 0; }
+    .nova-media-zoom img,
+    .nova-spotlight::before,
+    .nova-spotlight::after,
+    .wp-block-button__link::after { transition: none; }
+    .nova-marquee--loop .nova-marquee__track { animation: none !important; }
+    .nova-marquee--loop .nova-marquee__viewport { overflow-x: auto !important; mask-image: none !important; }
+    .nova-marquee--loop :is(.nova-marquee__pause, [inert]) { display: none; }
+  }
+
+  @media (width < 782px) {
+    .nova-hero :is(.nova-reveal, .nova-reveal > *, .nova-stagger > *, .nova-reveal-pending,
+      .nova-stagger > :is(.has-background, .alignfull, .nova-section-night, .nova-dark-section, .nova-cta-ring) > *) {
+      animation: none !important;
+      opacity: 1;
+      transform: none;
+    }
+
+    .nova-hero .nova-transit__pulses path,
+    .nova-hero .nova-eyebrow::before,
+    .nova-hero .nova-float-chip { animation-play-state: paused; }
+
+    :is(.nova-front > .wp-block-post-content, .nova-page-content) > .nova-hero:first-child:not(.nova-hero--short) ~ .alignfull:not(.nova-hero) {
+      content-visibility: auto;
+      contain-intrinsic-size: none auto 42rem;
+    }
+  }
+}
+
+/* Core emits these element and top-level layout defaults outside CSS layers. */
+.wp-site-blocks > .nova-header + main, .wp-site-blocks > main + footer { margin-block-start: 0; }
+.wp-site-blocks > .nova-header,
+.nova-header .nova-header-bar,
+.nova-header .nova-header-row,
+.nova-header :is(.nova-header-row, .nova-header-brand, .nova-header-actions) > * { margin-block-start: 0; }
+.nova-header :is(.nova-header-bar, .nova-header-row),
+.nova-header :is(.nova-header-row, .nova-header-brand, .nova-header-actions) > * { margin-block-end: 0; }
+.wp-site-blocks:has(> .nova-front > .wp-block-post-content > .nova-hero:first-child) > .nova-header {
+  margin-block-end: calc(-1 * var(--nova-header-height));
+}
+.nova-front > .wp-block-post-content,
+.nova-front > .wp-block-post-content > .nova-hero:first-child { margin-block-start: 0; }
+.nova-header .wp-block-navigation__responsive-container-open,
+.nova-header .is-menu-open .wp-block-navigation-item__content { color: inherit; }
+.nova-header .nova-header-brand a:focus-visible { outline-offset: -2px; }
+
+.nova-header .nova-language-switcher :is(.pll-switcher.pll-layout-vertical > ul, ul) {
+  display: flex;
+  flex-flow: row nowrap;
+  align-items: stretch;
+  gap: 2px;
+  box-sizing: border-box;
+  block-size: 32px;
+  margin: 0;
+  padding: 2px;
+  border: 1px solid var(--nova-header-outline);
+  border-radius: var(--nova-pill);
+  list-style: none;
+}
+
+.nova-header .nova-language-switcher :is(.pll-switcher.pll-layout-vertical > ul > li, ul > li) {
+  display: flex;
+  margin: 0;
+  padding: 0;
+}
+
+.nova-header .nova-language-switcher :is(.pll-switcher.pll-layout-vertical > ul > li > a, ul > li > a) {
+  position: relative;
+  display: grid;
+  place-items: center;
+
+  /* Keep Polylang's full name for screen readers, show only the short code. */
+  & > .pll-switcher-label {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  box-sizing: border-box;
+  min-inline-size: 2rem;
+  padding: 0 0.25rem;
+  border-radius: var(--nova-pill);
+  color: var(--nova-header-ink);
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1;
+  text-decoration: none;
+
+  &[data-nova-lang] { font-size: 0; }
+  &[data-nova-lang]::before { content: attr(data-nova-lang); font-size: 0.75rem; }
+  &:is(.current-lang > a, [aria-current="page"]) {
+    color: var(--nova-header-surface);
+    background: var(--nova-header-ink);
+  }
+  &:focus-visible { outline: 2px solid var(--nova-focus); outline-offset: 2px; }
+}
+
+@media (width < 782px) {
+  .nova-header .nova-header-actions { reading-flow: flex-visual; }
+  .nova-header .nova-header-actions > .wp-block-navigation { order: 1; }
+}
+
+@media (width < 480px) {
+  .nova-header .nova-header-actions > .wp-block-buttons:has(> .nova-contact-link) { display: none; }
+}
+
+.wpcf7-form {
+  --nova-form-error: light-dark(#a0182d, #ffb4bc);
+  --nova-form-success: light-dark(#12603b, #93e0b1);
+}
+
+.wpcf7 .screen-reader-response {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+:is(.wpcf7-form, .comment-form) label,
+.wp-block-search .wp-block-search__label {
+  font-size: 0.9375rem;
+  font-weight: 600;
+}
+
+.wpcf7-form label,
+.comment-form label { display: block; }
+.wpcf7-form label > br { display: none; }
+.wpcf7-form label > .wpcf7-form-control-wrap { display: block; }
+.wp-block-search .wp-block-search__label:not(.screen-reader-text) { display: block; }
+
+.wpcf7-form label > .wpcf7-form-control-wrap,
+.comment-form label + :is(input, textarea, select),
+.wp-block-search .wp-block-search__label:not(.screen-reader-text) + .wp-block-search__inside-wrapper {
+  margin-block-start: 8px;
+}
+
+:is(.wpcf7-form, .comment-form) :is(input:not([type="hidden"], [type="checkbox"], [type="radio"], [type="submit"], [type="reset"], [type="button"]), textarea, select),
+.wp-block-search .wp-block-search__input {
+  box-sizing: border-box;
+  min-block-size: 48px;
+  max-inline-size: 100%;
+  border: 1px solid var(--wp--preset--color--outline);
+  border-radius: 12px;
+  padding: 0.625rem 0.75rem;
+  color: var(--wp--preset--color--contrast);
+  background: var(--wp--preset--color--base);
+  font: inherit;
+
+  &:focus {
+    border-color: var(--wp--preset--color--primary);
+    outline: 3px solid color-mix(in srgb, var(--wp--preset--color--primary) 35%, transparent);
+    outline-offset: 0;
+  }
+}
+
+:is(.wpcf7-form, .comment-form) :is(input:not([type="hidden"], [type="checkbox"], [type="radio"], [type="submit"], [type="reset"], [type="button"]), textarea, select) {
+  inline-size: 100%;
+}
+
+.nova-search .wp-block-search__input { min-inline-size: min(100%, 12rem); }
+:is(.wpcf7-form, .comment-form) textarea { min-block-size: 8rem; resize: vertical; }
+
+.wpcf7-form :is(.wpcf7-acceptance, .wpcf7-checkbox) .wpcf7-list-item { margin-inline-start: 0; }
+.wpcf7-form :is(.wpcf7-acceptance, .wpcf7-checkbox) label,
+.comment-form .comment-form-cookies-consent {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+:is(.wpcf7-form, .comment-form) input[type="checkbox"] {
+  appearance: none;
+  display: inline-grid;
+  place-items: center;
+  box-sizing: border-box;
+  flex: 0 0 20px;
+  inline-size: 20px;
+  block-size: 20px;
+  margin: 0.18em 0 0;
+  border: 1px solid var(--wp--preset--color--contrast-2);
+  border-radius: 4px;
+  color: var(--wp--custom--on-primary);
+  background: var(--wp--preset--color--base);
+  cursor: pointer;
+
+  &:checked {
+    border-color: var(--wp--preset--color--primary);
+    background: var(--wp--preset--color--primary);
+  }
+  &:checked::before {
+    content: "";
+    inline-size: 9px;
+    block-size: 5px;
+    border: solid currentColor;
+    border-width: 0 0 2px 2px;
+    transform: translateY(-1px) rotate(-45deg);
+  }
+  &:focus-visible { outline: 2px solid var(--wp--preset--color--primary); outline-offset: 2px; }
+}
+
+:is(.wpcf7-form, .comment-form) :is(input[type="submit"], button[type="submit"]) {
+  box-sizing: border-box;
+  min-block-size: 48px;
+  max-inline-size: 100%;
+  padding: 0.625rem var(--wp--preset--spacing--40);
+  border: 1px solid transparent;
+  border-radius: var(--wp--custom--radius--control);
+  color: #fff;
+  background: var(--nova-route-blue);
+  font: inherit;
+  font-weight: 600;
+  line-height: 1.4;
+  white-space: normal;
+  cursor: pointer;
+
+  &:focus-visible { outline: 2px solid var(--nova-focus); outline-offset: 3px; }
+  &:disabled {
+    opacity: 1;
+    border-color: var(--wp--preset--color--outline);
+    color: var(--wp--preset--color--contrast-2);
+    background: var(--wp--preset--color--base-2);
+    cursor: not-allowed;
+  }
+  @media (hover: hover) {
+    &:enabled:hover { background: #1f3fd6; box-shadow: var(--wp--preset--shadow--raised); }
+  }
+}
+
+.wpcf7-form .wpcf7-not-valid-tip {
+  margin-block-start: 0.375rem;
+  color: var(--nova-form-error);
+  font-size: 0.9375rem;
+}
+
+.wpcf7 form.wpcf7-form .wpcf7-response-output {
+  margin: 1rem 0 0;
+  padding: 0.75rem 1rem;
+  border: 1px solid currentColor;
+  border-radius: 12px;
+  color: var(--nova-form-error);
+  background: var(--wp--preset--color--base);
+}
+
+.wpcf7 form.wpcf7-form.sent .wpcf7-response-output { color: var(--nova-form-success); }
+.wpcf7 form.wpcf7-form .wpcf7-response-output:empty { display: none; }
+
+.wpcf7-form .wpcf7-spinner {
+  display: inline-block;
+  visibility: hidden;
+  box-sizing: border-box;
+  inline-size: 1.25rem;
+  block-size: 1.25rem;
+  margin-inline: 0.625rem 0;
+  border: 2px solid transparent;
+  border-inline-end-color: currentColor;
+  border-radius: 50%;
+  vertical-align: middle;
+}
+
+.wpcf7-form.submitting .wpcf7-spinner { visibility: visible; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .wpcf7-form.submitting .wpcf7-spinner { animation: nova-form-spin 750ms linear infinite; }
+  @keyframes nova-form-spin { to { transform: rotate(1turn); } }
+}
+
+@media (width < 782px) {
+  :is(.wpcf7-form, .comment-form) :is(input[type="submit"], button[type="submit"]) { inline-size: 100%; }
+  .wpcf7-form p:has(> .wpcf7-spinner) { position: relative; }
+  .wpcf7-form p:has(> .wpcf7-spinner) > .wpcf7-submit { padding-inline: 2.375rem; }
+  .wpcf7-form p > .wpcf7-spinner { position: absolute; inset-block-start: 14px; inset-inline-end: 12px; margin: 0; color: #fff; }
+}
+
+@media (forced-colors: active) {
+  :is(.wpcf7-form, .comment-form) input[type="checkbox"] { appearance: auto; }
+  :is(.wpcf7-form, .comment-form) input[type="checkbox"]::before { display: none; }
+}
+
+@media (min-width: 55rem) {
+  .nova-bento > .wp-block-post-template > .wp-block-post { margin-block: 0; }
+
+  .nova-bento > .wp-block-post-template > .wp-block-post:nth-child(-n + 2) {
+    display: flex;
+    flex-direction: column;
+
+    > .nova-spotlight { flex: 1; display: flex; flex-direction: column; }
+
+    .wp-block-post-featured-image {
+      position: relative;
+      flex: 1 0 auto;
+      min-block-size: 12rem;
+      aspect-ratio: 4 / 3;
+
+      > a, img { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; }
+      > a:focus-visible { outline-offset: -3px; }
+      img { object-fit: cover; }
+    }
+  }
+}
+
+.nova-hero { padding-block: var(--wp--preset--spacing--80) var(--wp--preset--spacing--70); }
+.nova-hero--short { padding-block: var(--wp--preset--spacing--60); }
+.nova-hero .nova-display { text-wrap: balance; }
+.nova-footer { padding-block: var(--wp--preset--spacing--70) 0; }
+.nova-media-zoom > .wp-block-post-title a { color: inherit; }
+.nova-primary-section .nova-cta-button .wp-block-button__link {
+  color: var(--wp--preset--color--primary);
+  background: var(--wp--custom--on-primary);
+}
+
+@media (hover: hover) {
+  .nova-primary-section .nova-cta-button .wp-block-button__link:hover {
+    color: var(--wp--preset--color--primary-dark);
+    background: var(--wp--custom--on-primary);
+  }
+}
+
+.nova-page .nova-page-content { margin-block-start: 0; padding-block: var(--wp--preset--spacing--70); }
+.nova-page:has(.nova-page-content > .nova-hero:first-child) > .nova-page-title { display: none; }
+.nova-page .nova-page-content:has(> .nova-hero:first-child) { padding-block: 0; }
