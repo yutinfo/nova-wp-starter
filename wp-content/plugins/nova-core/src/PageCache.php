@@ -118,7 +118,7 @@ final class PageCache {
 	}
 
 	/** @return array{generation: int, keys: int}|null */
-	private static function status(): ?array {
+	public static function status(): ?array {
 		self::load_store();
 		return RedisStore::quietly(
 			static function (): ?array {
@@ -131,13 +131,7 @@ final class PageCache {
 	}
 
 	public function add_settings_page(): void {
-		add_options_page(
-			__( 'Nova Performance', 'nova-core' ),
-			__( 'Nova Performance', 'nova-core' ),
-			'manage_options',
-			self::SLUG,
-			[ $this, 'render_settings_page' ]
-		);
+		\Nova\Core\Admin\Menu::add_page( self::SLUG, [ $this, 'render_settings_page' ] );
 	}
 
 	public function render_settings_page(): void {
@@ -150,7 +144,7 @@ final class PageCache {
 			? sanitize_key( wp_unslash( $_GET['nova_cache_result'] ) ) : '';
 		?>
 		<div class="wrap">
-			<h1><?php esc_html_e( 'Nova Performance', 'nova-core' ); ?></h1>
+			<h1><?php echo esc_html( get_admin_page_title() ); ?></h1>
 			<?php if ( 'purged' === $result ) : ?>
 				<div class="notice notice-success"><p><?php esc_html_e( 'Page cache purged.', 'nova-core' ); ?></p></div>
 			<?php elseif ( 'failed' === $result ) : ?>
@@ -207,7 +201,7 @@ final class PageCache {
 		}
 		check_admin_referer( self::PURGE_ACTION );
 		$result = null === $this->purge() ? 'failed' : 'purged';
-		wp_safe_redirect( admin_url( 'options-general.php?page=' . self::SLUG . '&nova_cache_result=' . $result ) );
+		wp_safe_redirect( \Nova\Core\Admin\Menu::url( self::SLUG, [ 'nova_cache_result' => $result ] ) );
 		exit;
 	}
 

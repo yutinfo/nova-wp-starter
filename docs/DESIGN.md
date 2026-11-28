@@ -81,7 +81,7 @@ PHP 8.3+, `declare(strict_types=1);`, PSR-4 under `src/`, no Composer dependenci
 - `nova/meta` — args `{ "key": "<meta key above>" }` → value of that meta for the current post.
 - `nova/company` — args `{ "key": "<field>" }` → field from Nova Settings.
 
-### Nova Settings (Settings → Nova)
+### Nova Settings (Nova → Company info)
 Option `nova_company` (array): `name, tagline, phone, email, address, line_id, facebook, instagram, linkedin, map_url`. Sanitized, escaped on output.
 Shortcode `[nova_company key="phone"]`.
 

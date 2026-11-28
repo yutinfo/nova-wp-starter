@@ -104,7 +104,7 @@ final class ListTable extends \WP_List_Table {
 				'page'  => 'nova-activity',
 				'event' => (string) $item['event'],
 			],
-			admin_url( 'tools.php' )
+			admin_url( 'admin.php' )
 		);
 
 		return '<a href="' . esc_url( $url ) . '"><code>' . esc_html( (string) $item['event'] ) . '</code></a>';

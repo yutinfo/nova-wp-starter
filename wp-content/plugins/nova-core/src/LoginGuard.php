@@ -437,13 +437,7 @@ final class LoginGuard {
 	}
 
 	public function add_menu_page(): void {
-		add_options_page(
-			__( 'Nova Security', 'nova-core' ),
-			__( 'Nova Security', 'nova-core' ),
-			'manage_options',
-			self::PAGE_SLUG,
-			[ $this, 'render_settings_page' ]
-		);
+		\Nova\Core\Admin\Menu::add_page( self::PAGE_SLUG, [ $this, 'render_settings_page' ] );
 	}
 
 	public function register_settings(): void {
@@ -652,7 +646,8 @@ final class LoginGuard {
 		}
 
 		echo '<div class="wrap">';
-		echo '<h1>' . esc_html__( 'Nova Security', 'nova-core' ) . '</h1>';
+		echo '<h1>' . esc_html( get_admin_page_title() ) . '</h1>';
+		settings_errors();
 
 		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Redirect status notice only.
 		if ( isset( $_GET['unlocked'] ) && '1' === $_GET['unlocked'] ) {
@@ -702,7 +697,7 @@ final class LoginGuard {
 			);
 		}
 
-		wp_safe_redirect( admin_url( 'options-general.php?page=' . self::PAGE_SLUG . '&unlocked=1' ) );
+		wp_safe_redirect( \Nova\Core\Admin\Menu::url( self::PAGE_SLUG, [ 'unlocked' => 1 ] ) );
 		exit;
 	}
 
@@ -912,7 +907,7 @@ final class LoginGuard {
 			"Review lockouts: %s\n",
 			$count,
 			$user_hash,
-			admin_url( 'options-general.php?page=' . self::PAGE_SLUG )
+			\Nova\Core\Admin\Menu::url( self::PAGE_SLUG )
 		);
 
 		wp_mail( $admin_email, $subject, $body );
@@ -980,7 +975,7 @@ final class LoginGuard {
 	/**
 	 * @return list<array{hash: string, until: int, count: int}>
 	 */
-	private function get_active_lockouts(): array {
+	public function get_active_lockouts(): array {
 		$raw = get_transient( self::LOCKOUT_INDEX_KEY );
 		if ( ! is_array( $raw ) ) {
 			return [];

@@ -71,13 +71,7 @@ final class Settings {
 	}
 
 	public function add_menu_page(): void {
-		add_options_page(
-			__( 'Nova Settings', 'nova-core' ),
-			__( 'Nova', 'nova-core' ),
-			'manage_options',
-			self::PAGE_SLUG,
-			[ $this, 'render_page' ]
-		);
+		\Nova\Core\Admin\Menu::add_page( self::PAGE_SLUG, [ $this, 'render_page' ] );
 	}
 
 	public function register_fields(): void {
@@ -184,7 +178,8 @@ final class Settings {
 		}
 
 		echo '<div class="wrap">';
-		echo '<h1>' . esc_html__( 'Nova Settings', 'nova-core' ) . '</h1>';
+		echo '<h1>' . esc_html( get_admin_page_title() ) . '</h1>';
+		settings_errors();
 		echo '<form method="post" action="options.php">';
 		settings_fields( self::OPTION_GROUP );
 		do_settings_sections( self::PAGE_SLUG );

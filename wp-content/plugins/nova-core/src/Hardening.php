@@ -677,7 +677,7 @@ final class Hardening {
 			'description' => '<p>' . esc_html__( 'The following production security issues were detected:', 'nova-core' ) . '</p><ul>' . $list_items . '</ul>',
 			'actions'     => sprintf(
 				'<p><a href="%s">%s</a></p>',
-				esc_url( admin_url( 'options-general.php?page=nova-security' ) ),
+				esc_url( \Nova\Core\Admin\Menu::url( 'nova-security' ) ),
 				esc_html__( 'Open Nova Security settings', 'nova-core' )
 			),
 			'test'        => 'nova_security',

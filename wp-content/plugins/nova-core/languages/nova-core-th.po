@@ -237,68 +237,67 @@ msgstr "ข้อมูลเมตาของ Nova"
 msgid "Nova Company Info"
 msgstr "ข้อมูลบริษัท Nova"
 
-#: src/Settings.php:75
-#: src/Settings.php:187
-msgid "Nova Settings"
-msgstr "ตั้งค่า Nova"
-
-#: src/Settings.php:76
+#: src/Admin/Menu.php:68
+#: src/Admin/Menu.php:69
+#: src/Admin/Overview.php:43
 msgid "Nova"
 msgstr "Nova"
 
-#: src/Settings.php:86
+#: src/Settings.php:80
 msgid "Company Information"
 msgstr "ข้อมูลบริษัท"
 
-#: src/Settings.php:88
+#: src/Settings.php:82
 msgid "Manage company contact details and social links used across templates, block bindings, and shortcodes."
 msgstr "จัดการข้อมูลติดต่อและลิงก์โซเชียลของบริษัทที่ใช้ในเทมเพลต Block Bindings และชอร์ตโค้ด"
 
-#: src/Settings.php:95
+#: src/Settings.php:89
 msgid "Company Name"
 msgstr "ชื่อบริษัท"
 
-#: src/Settings.php:99
+#: src/Settings.php:93
 msgid "Tagline"
 msgstr "คำโปรย"
 
-#: src/Settings.php:103
+#: src/Admin/Overview.php:92
+#: src/Settings.php:97
 msgid "Phone"
 msgstr "โทรศัพท์"
 
-#: src/Settings.php:107
+#: src/Admin/Overview.php:93
+#: src/Settings.php:101
 msgid "Email"
 msgstr "อีเมล"
 
-#: src/Settings.php:111
+#: src/Settings.php:105
 msgid "Address"
 msgstr "ที่อยู่"
 
-#: src/Settings.php:115
+#: src/Settings.php:109
 msgid "LINE ID"
 msgstr "ไลน์ไอดี"
 
-#: src/Settings.php:119
+#: src/Settings.php:113
 msgid "Facebook URL"
 msgstr "ลิงก์ Facebook"
 
-#: src/Settings.php:123
+#: src/Settings.php:117
 msgid "Instagram URL"
 msgstr "ลิงก์ Instagram"
 
-#: src/Settings.php:127
+#: src/Settings.php:121
 msgid "LinkedIn URL"
 msgstr "ลิงก์ LinkedIn"
 
-#: src/Settings.php:131
+#: src/Settings.php:125
 msgid "Map URL"
 msgstr "ลิงก์แผนที่"
 
 #: src/ActivityLog.php:712
 #: src/Consent.php:700
-#: src/LoginGuard.php:644
-#: src/Seo/Admin.php:120
-#: src/Settings.php:183
+#: src/LoginGuard.php:645
+#: src/Seo/Admin.php:114
+#: src/Settings.php:177
 msgid "You do not have permission to access this page."
 msgstr "คุณไม่มีสิทธิ์เข้าถึงหน้านี้"
 
@@ -306,11 +305,11 @@ msgstr "คุณไม่มีสิทธิ์เข้าถึงหน้
 msgid "Contact form is currently unavailable."
 msgstr "แบบฟอร์มติดต่อยังไม่พร้อมใช้งานในขณะนี้"
 
-#: src/Hardening.php:199
-#: src/Hardening.php:200
-#: src/Hardening.php:222
-#: src/Hardening.php:223
-#: src/LoginGuard.php:672
+#: src/Hardening.php:201
+#: src/Hardening.php:202
+#: src/Hardening.php:224
+#: src/Hardening.php:225
+#: src/LoginGuard.php:674
 msgid "Forbidden"
 msgstr "ไม่อนุญาตให้เข้าถึง"
 
@@ -328,12 +327,6 @@ msgstr "ฟังก์ชันการทำงานหลักสำหร
 #: nova-core.php
 msgid "Nova Studio"
 msgstr "Nova Studio"
-
-#: src/ActivityLog.php:603
-#: src/ActivityLog.php:604
-#: src/ActivityLog.php:720
-msgid "Activity Log"
-msgstr "บันทึกกิจกรรม"
 
 #: src/ActivityLog.php:644
 #: src/ActivityLog.php:698
@@ -405,7 +398,7 @@ msgid "Save"
 msgstr "บันทึก"
 
 #: src/ActivityLog/ListTable.php:42
-#: src/LoginGuard.php:837
+#: src/LoginGuard.php:840
 msgid "Time"
 msgstr "เวลา"
 
@@ -430,12 +423,6 @@ msgstr "ระบบ"
 #, php-format
 msgid "Deleted user #%d"
 msgstr "ผู้ใช้ที่ถูกลบ #%d"
-
-#: src/Consent.php:595
-#: src/Consent.php:596
-#: src/Consent.php:708
-msgid "Nova Privacy"
-msgstr "ความเป็นส่วนตัว Nova"
 
 #: src/Consent.php:711
 msgid "Consent choices, last 30 days"
@@ -540,401 +527,582 @@ msgstr "ใช้ data-nova-consent=\"analytics\" หรือ \"marketing\" ไ
 msgid "Add a link with href=\"#nova-cookie-settings\" anywhere to let visitors reopen the preferences."
 msgstr "เพิ่มลิงก์ที่มี href=\"#nova-cookie-settings\" ที่ใดก็ได้เพื่อให้ผู้เข้าชมเปิดหน้าต่างการตั้งค่าความยินยอมอีกครั้ง"
 
-#: src/Hardening.php:286
+#: src/Hardening.php:288
 msgid "No route was found matching the URL and request method."
 msgstr "ไม่พบเส้นทางที่ตรงกับ URL และเมธอดของคำขอ"
 
-#: src/Hardening.php:487
+#: src/Hardening.php:489
 msgid "File name is not allowed."
 msgstr "ไม่อนุญาตให้ใช้ชื่อไฟล์นี้"
 
-#: src/Hardening.php:496
+#: src/Hardening.php:498
 msgid "File name contains a disallowed double extension."
 msgstr "ชื่อไฟล์มีนามสกุลซ้อนที่ไม่ได้รับอนุญาต"
 
-#: src/Hardening.php:570
-#: src/Hardening.php:585
+#: src/Hardening.php:572
+#: src/Hardening.php:587
 msgid "Nova security"
 msgstr "ความปลอดภัย Nova"
 
-#: src/Hardening.php:588
-#: src/Hardening.php:654
-#: src/Hardening.php:672
-#: src/LoginGuard.php:406
-#: src/LoginGuard.php:423
+#: src/Admin/Menu.php:56
+#: src/Hardening.php:590
+#: src/Hardening.php:656
+#: src/Hardening.php:674
+#: src/LoginGuard.php:413
+#: src/LoginGuard.php:430
 msgid "Security"
 msgstr "ความปลอดภัย"
 
 #. translators: %s: WordPress environment type
-#: src/Hardening.php:596
+#: src/Hardening.php:598
 #, php-format
 msgid "Production security checks are skipped because the site environment is \"%s\"."
 msgstr "ข้ามการตรวจสอบความปลอดภัยสำหรับ Production เนื่องจากสภาพแวดล้อมของไซต์คือ \"%s\""
 
-#: src/Hardening.php:610
+#: src/Hardening.php:612
 msgid "WP_DEBUG is enabled in production."
 msgstr "เปิดใช้งาน WP_DEBUG บน Production"
 
-#: src/Hardening.php:615
+#: src/Hardening.php:617
 msgid "DISALLOW_FILE_EDIT is not enabled."
 msgstr "ยังไม่ได้เปิดใช้งาน DISALLOW_FILE_EDIT"
 
-#: src/Hardening.php:619
+#: src/Hardening.php:621
 msgid "FORCE_SSL_ADMIN is not enabled."
 msgstr "ยังไม่ได้เปิดใช้งาน FORCE_SSL_ADMIN"
 
-#: src/Hardening.php:623
+#: src/Hardening.php:625
 msgid "A user account with the login name \"admin\" exists."
 msgstr "มีบัญชีผู้ใช้ที่ใช้ชื่อเข้าสู่ระบบว่า \"admin\" อยู่ในระบบ"
 
-#: src/Hardening.php:628
+#: src/Hardening.php:630
 msgid "No administrator account has Two-Factor Authentication enabled."
 msgstr "ไม่มีบัญชีผู้ดูแลระบบที่เปิดใช้งานการยืนยันตัวตนสองขั้นตอน (2FA)"
 
-#: src/Hardening.php:633
+#: src/Hardening.php:635
 msgid "XML-RPC appears to be reachable."
 msgstr "XML-RPC ดูเหมือนจะยังสามารถเข้าถึงได้"
 
-#: src/Hardening.php:637
+#: src/Hardening.php:639
 msgid "Search engine indexing is discouraged (blog_public = 0) in production."
 msgstr "มีการปิดกั้นการจัดทำดัชนีของโปรแกรมค้นหา (blog_public = 0) บน Production"
 
 #. translators: %s: current PHP version
-#: src/Hardening.php:643
+#: src/Hardening.php:645
 #, php-format
 msgid "PHP version %s is below the required 8.3 minimum."
 msgstr "เวอร์ชัน PHP %s ต่ำกว่าขั้นต่ำที่ต้องการคือ 8.3"
 
-#: src/Hardening.php:651
+#: src/Hardening.php:653
 msgid "Nova security checks passed"
 msgstr "ผ่านการตรวจสอบความปลอดภัยของ Nova"
 
-#: src/Hardening.php:657
+#: src/Hardening.php:659
 msgid "All Nova production security checks passed."
 msgstr "ผ่านการตรวจสอบความปลอดภัยสำหรับ Production ทั้งหมดของ Nova"
 
-#: src/Hardening.php:669
+#: src/Hardening.php:671
 msgid "Nova security found items to review"
 msgstr "การตรวจสอบความปลอดภัยของ Nova พบรายการที่ต้องตรวจสอบ"
 
-#: src/Hardening.php:675
+#: src/Hardening.php:677
 msgid "The following production security issues were detected:"
 msgstr "ตรวจพบปัญหาความปลอดภัยสำหรับ Production ดังต่อไปนี้:"
 
-#: src/Hardening.php:679
+#: src/Hardening.php:681
 msgid "Open Nova Security settings"
 msgstr "เปิดการตั้งค่าความปลอดภัย Nova"
 
-#: src/LoginGuard.php:363
-#: src/LoginGuard.php:403
+#: src/LoginGuard.php:370
+#: src/LoginGuard.php:410
 msgid "2FA cannot be enforced: Two Factor plugin inactive"
 msgstr "ไม่สามารถบังคับใช้ 2FA ได้: ปลั๊กอิน Two Factor ไม่ได้เปิดใช้งาน"
 
-#: src/LoginGuard.php:364
+#: src/LoginGuard.php:371
 msgid "Two-Factor Authentication enforcement is enabled, but the Two Factor plugin is inactive. Activate it immediately to restore enforcement."
 msgstr "เปิดใช้งานการบังคับใช้การยืนยันตัวตนสองขั้นตอน (2FA) แล้ว แต่ปลั๊กอิน Two Factor ไม่ได้เปิดใช้งาน กรุณาเปิดใช้งานทันทีเพื่อคืนค่าการบังคับใช้"
 
-#: src/LoginGuard.php:365
-#: src/LoginGuard.php:413
+#: src/LoginGuard.php:372
+#: src/LoginGuard.php:420
 msgid "Manage plugins"
 msgstr "จัดการปลั๊กอิน"
 
-#: src/LoginGuard.php:377
+#: src/LoginGuard.php:384
 msgid "Two-Factor Authentication Required"
 msgstr "จำเป็นต้องใช้การยืนยันตัวตนสองขั้นตอน (2FA)"
 
-#: src/LoginGuard.php:378
+#: src/LoginGuard.php:385
 msgid "Your account role requires Two-Factor Authentication before accessing the WordPress admin. Please configure a 2FA method below and save your backup codes."
 msgstr "บทบาทบัญชีของคุณจำเป็นต้องตั้งค่าการยืนยันตัวตนสองขั้นตอน (2FA) ก่อนเข้าสู่ระบบผู้ดูแลระบบ WordPress กรุณากำหนดค่าวีธีการ 2FA ด้านล่างและบันทึกรหัสสำรองของคุณ"
 
-#: src/LoginGuard.php:379
+#: src/LoginGuard.php:386
 msgid "Go to Two-Factor options"
 msgstr "ไปที่ตัวเลือก Two-Factor"
 
-#: src/LoginGuard.php:390
+#: src/LoginGuard.php:397
 msgid "Two-Factor Authentication enforcement"
 msgstr "การบังคับใช้การยืนยันตัวตนสองขั้นตอน (2FA)"
 
-#: src/LoginGuard.php:409
+#: src/LoginGuard.php:416
 msgid "Two-Factor Authentication enforcement is enabled, but the Two Factor plugin is inactive. Users are not locked out, so 2FA is currently not enforced. Activate the Two Factor plugin immediately."
 msgstr "เปิดใช้งานการบังคับใช้การยืนยันตัวตนสองขั้นตอน (2FA) แล้ว แต่ปลั๊กอิน Two Factor ไม่ได้เปิดใช้งาน ผู้ใช้จะไม่ถูกล็อกไม่ให้เข้าสู่ระบบ ดังนั้น 2FA จึงยังไม่ถูกบังคับใช้ในขณะนี้ กรุณาเปิดใช้งานปลั๊กอิน Two Factor ทันที"
 
-#: src/LoginGuard.php:420
+#: src/LoginGuard.php:427
 msgid "Two-Factor Authentication enforcement is ready"
 msgstr "การบังคับใช้การยืนยันตัวตนสองขั้นตอน (2FA) พร้อมใช้งาน"
 
-#: src/LoginGuard.php:426
+#: src/LoginGuard.php:433
 msgid "Two-Factor Authentication enforcement configuration is healthy."
 msgstr "การกำหนดค่าการบังคับใช้การยืนยันตัวตนสองขั้นตอน (2FA) สมบูรณ์เรียบร้อยดี"
 
-#: src/LoginGuard.php:434
-#: src/LoginGuard.php:435
-#: src/LoginGuard.php:648
-msgid "Nova Security"
-msgstr "ความปลอดภัย Nova"
-
-#: src/LoginGuard.php:455
+#: src/LoginGuard.php:456
 msgid "Login Rate Limiting"
 msgstr "การจำกัดอัตราการเข้าสู่ระบบ"
 
-#: src/LoginGuard.php:457
+#: src/LoginGuard.php:458
 msgid "Protect login and password-reset endpoints per IP. Accounts are never locked site-wide; sustained attacks on a single username trigger an admin email alert."
 msgstr "ปกป้องปลายทางเข้าสู่ระบบและรีเซ็ตรหัสผ่านตามแต่ละ IP บัญชีผู้ใช้จะไม่ถูกล็อกทั้งเว็บไซต์ แต่การโจมตีชื่อผู้ใช้เดิมอย่างต่อเนื่องจะส่งอีเมลแจ้งเตือนผู้ดูแลระบบ"
 
-#: src/LoginGuard.php:464
+#: src/LoginGuard.php:465
 msgid "Failures before lockout"
 msgstr "จำนวนครั้งที่ล้มเหลวก่อนล็อก"
 
-#: src/LoginGuard.php:467
+#: src/LoginGuard.php:468
 msgid "Failed login attempts from one IP within the counting window before locking that IP (default: 5)."
 msgstr "จำนวนครั้งที่เข้าสู่ระบบล้มเหลวจาก IP เดียวกันภายในกรอบเวลาที่นับ ก่อนจะล็อก IP ดังกล่าว (ค่าเริ่มต้น: 5)"
 
-#: src/LoginGuard.php:470
+#: src/LoginGuard.php:471
 msgid "Failure window (minutes)"
 msgstr "กรอบเวลานับความล้มเหลว (นาที)"
 
-#: src/LoginGuard.php:473
+#: src/LoginGuard.php:474
 msgid "Window in minutes for counting failed login attempts (default: 15)."
 msgstr "กรอบเวลาเป็นนาทีสำหรับนับการพยายามเข้าสู่ระบบที่ล้มเหลว (ค่าเริ่มต้น: 15)"
 
-#: src/LoginGuard.php:476
+#: src/LoginGuard.php:477
 msgid "Initial lockout (minutes)"
 msgstr "ระยะเวลาล็อกเริ่มต้น (นาที)"
 
-#: src/LoginGuard.php:479
+#: src/LoginGuard.php:480
 msgid "Minutes an IP is locked after reaching the failure threshold (default: 15)."
 msgstr "จำนวนนาทีที่ IP จะถูกล็อกหลังจากถึงเกณฑ์ความล้มเหลว (ค่าเริ่มต้น: 15)"
 
-#: src/LoginGuard.php:482
+#: src/LoginGuard.php:483
 msgid "Lockouts before 24 h ban"
 msgstr "จำนวนครั้งที่ถูกล็อกก่อนแบน 24 ชม."
 
-#: src/LoginGuard.php:485
+#: src/LoginGuard.php:486
 msgid "Number of lockouts within 24 hours that triggers the extended lockout (default: 3)."
 msgstr "จำนวนครั้งที่ถูกล็อกภายใน 24 ชั่วโมงที่จะเริ่มการขยายเวลาล็อก (ค่าเริ่มต้น: 3)"
 
-#: src/LoginGuard.php:488
+#: src/LoginGuard.php:489
 msgid "Extended lockout (hours)"
 msgstr "การขยายเวลาล็อก (ชั่วโมง)"
 
-#: src/LoginGuard.php:491
+#: src/LoginGuard.php:492
 msgid "Hours an IP stays locked after repeated lockouts within 24 hours (default: 24)."
 msgstr "จำนวนชั่วโมงที่ IP จะถูกล็อกหลังจากการล็อกซ้ำหลายครั้งภายใน 24 ชั่วโมง (ค่าเริ่มต้น: 24)"
 
-#: src/LoginGuard.php:494
+#: src/LoginGuard.php:495
 msgid "Account alert threshold / hour"
 msgstr "เกณฑ์การแจ้งเตือนบัญชี / ชั่วโมง"
 
-#: src/LoginGuard.php:497
+#: src/LoginGuard.php:498
 msgid "Failures for one username across all IPs within 1 hour before alerting the admin (default: 20)."
 msgstr "จำนวนครั้งที่ล้มเหลวสำหรับหนึ่งชื่อผู้ใช้จากทุก IP ภายใน 1 ชั่วโมงก่อนแจ้งเตือนผู้ดูแลระบบ (ค่าเริ่มต้น: 20)"
 
-#: src/LoginGuard.php:500
+#: src/LoginGuard.php:501
 msgid "Password reset limit / 15 min"
 msgstr "จำกัดการรีเซ็ตรหัสผ่าน / 15 นาที"
 
-#: src/LoginGuard.php:503
+#: src/LoginGuard.php:504
 msgid "Maximum lost-password requests per IP per 15 minutes (default: 3)."
 msgstr "จำนวนคำขอลืมรหัสผ่านสูงสุดต่อ IP ต่อ 15 นาที (ค่าเริ่มต้น: 3)"
 
-#: src/LoginGuard.php:526
+#: src/LoginGuard.php:527
 msgid "Allowlisted IPs / CIDRs"
 msgstr "IP / CIDR ที่อนุญาต (Allowlist)"
 
-#: src/LoginGuard.php:535
+#: src/LoginGuard.php:536
 msgid "Two-Factor Authentication Enforcement"
 msgstr "การบังคับใช้การยืนยันตัวตนสองขั้นตอน (2FA)"
 
-#: src/LoginGuard.php:537
+#: src/LoginGuard.php:538
 msgid "Requires the Two Factor plugin. Users in enforced roles without 2FA enabled are redirected to their profile page until enrolled."
 msgstr "จำเป็นต้องใช้ปลั๊กอิน Two Factor ผู้ใช้ในบทบาทที่บังคับใช้ซึ่งยังไม่ได้เปิด 2FA จะถูกเปลี่ยนเส้นทางไปยังหน้าโปรไฟล์ของตนเองจนกว่าจะลงทะเบียนเสร็จสิ้น"
 
-#: src/LoginGuard.php:544
+#: src/LoginGuard.php:545
 msgid "Enforcement mode"
 msgstr "โหมดการบังคับใช้"
 
-#: src/LoginGuard.php:553
+#: src/LoginGuard.php:554
 msgid "Roles requiring 2FA"
 msgstr "บทบาทที่ต้องใช้ 2FA"
 
-#: src/LoginGuard.php:594
+#: src/LoginGuard.php:595
 msgid "One IP address or CIDR range per line. Allowlisted addresses are never locked out."
 msgstr "หนึ่งที่อยู่ IP หรือช่วง CIDR ต่อบรรทัด ที่อยู่ใน Allowlist จะไม่ถูกล็อก"
 
-#: src/LoginGuard.php:601
+#: src/LoginGuard.php:602
 msgid "Auto — production only (default)"
 msgstr "อัตโนมัติ — บน Production เท่านั้น (ค่าเริ่มต้น)"
 
-#: src/LoginGuard.php:602
+#: src/LoginGuard.php:603
 msgid "On — always enforce"
 msgstr "เปิด — บังคับใช้เสมอ"
 
-#: src/LoginGuard.php:603
+#: src/LoginGuard.php:604
 msgid "Off — disabled"
 msgstr "ปิด — ปิดใช้งาน"
 
-#: src/LoginGuard.php:618
+#: src/LoginGuard.php:619
 msgid "Note: Two Factor plugin is currently inactive."
 msgstr "หมายเหตุ: ขณะนี้ปลั๊กอิน Two Factor ไม่ได้เปิดใช้งานอยู่"
 
-#: src/LoginGuard.php:652
+#: src/LoginGuard.php:654
 msgid "IP lockout cleared."
 msgstr "ล้างการล็อก IP เรียบร้อยแล้ว"
 
-#: src/LoginGuard.php:781
+#: src/LoginGuard.php:784
 msgid "Active IP Lockouts"
 msgstr "การล็อก IP ที่มีผลอยู่ในปัจจุบัน"
 
-#: src/LoginGuard.php:783
+#: src/LoginGuard.php:786
 msgid "No IP addresses are currently locked out."
 msgstr "ขณะนี้ไม่มีที่อยู่ IP ใดถูกล็อก"
 
-#: src/LoginGuard.php:789
+#: src/LoginGuard.php:792
 msgid "IP Hash"
 msgstr "แฮช IP"
 
-#: src/LoginGuard.php:790
+#: src/LoginGuard.php:793
 msgid "Locked Until"
 msgstr "ถูกล็อกจนถึง"
 
-#: src/LoginGuard.php:791
+#: src/LoginGuard.php:794
 msgid "Lockout Count (24h)"
 msgstr "จำนวนครั้งที่ถูกล็อก (24 ชม.)"
 
-#: src/LoginGuard.php:792
+#: src/LoginGuard.php:795
 msgid "Action"
 msgstr "การดำเนินการ"
 
 #. translators: %d: minutes remaining
-#: src/LoginGuard.php:807
+#: src/LoginGuard.php:810
 #, php-format
 msgid "%d min left"
 msgstr "เหลืออีก %d นาที"
 
-#: src/LoginGuard.php:817
+#: src/LoginGuard.php:820
 msgid "Unlock"
 msgstr "ปลดล็อก"
 
-#: src/LoginGuard.php:829
+#: src/LoginGuard.php:832
 msgid "Recent CSP Reports (Last 20)"
 msgstr "รายงาน CSP ล่าสุด (20 รายการล่าสุด)"
 
-#: src/LoginGuard.php:831
+#: src/LoginGuard.php:834
 msgid "No CSP violation reports recorded."
 msgstr "ไม่มีบันทึกรายงานการละเมิด CSP"
 
-#: src/LoginGuard.php:838
+#: src/LoginGuard.php:841
 msgid "Directive"
 msgstr "ไดเรกทีฟ (Directive)"
 
-#: src/LoginGuard.php:839
+#: src/LoginGuard.php:842
 msgid "Blocked URI"
 msgstr "URI ที่ถูกบล็อก"
 
-#: src/LoginGuard.php:840
+#: src/LoginGuard.php:843
 msgid "Page"
 msgstr "หน้า"
 
-#: src/LoginGuard.php:841
+#: src/LoginGuard.php:844
 msgid "Sample"
 msgstr "ตัวอย่าง"
 
-#: src/PageCache.php:135
-#: src/PageCache.php:136
-#: src/PageCache.php:153
-msgid "Nova Performance"
-msgstr "ประสิทธิภาพ Nova"
-
-#: src/PageCache.php:145
-#: src/PageCache.php:206
+#: src/PageCache.php:139
+#: src/PageCache.php:200
 msgid "You do not have permission to manage the page cache."
 msgstr "คุณไม่มีสิทธิ์จัดการแคชหน้าเว็บ"
 
-#: src/PageCache.php:155
+#: src/PageCache.php:149
 msgid "Page cache purged."
 msgstr "ล้างแคชหน้าเว็บเรียบร้อยแล้ว"
 
-#: src/PageCache.php:157
+#: src/PageCache.php:151
 msgid "The page cache could not be purged. Check the Redis connection."
 msgstr "ไม่สามารถล้างแคชหน้าเว็บได้ กรุณาตรวจสอบการเชื่อมต่อ Redis"
 
-#: src/PageCache.php:160
+#: src/PageCache.php:154
 msgid "Redis connected."
 msgstr "เชื่อมต่อ Redis สำเร็จแล้ว"
 
-#: src/PageCache.php:160
+#: src/PageCache.php:154
 msgid "Redis unavailable."
 msgstr "Redis ไม่พร้อมใช้งาน"
 
-#: src/PageCache.php:163
+#: src/PageCache.php:157
 #, php-format
 msgid "Generation %s"
 msgstr "เจเนอเรชัน %s"
 
-#: src/PageCache.php:164
+#: src/PageCache.php:158
 #, php-format
 msgid "Approximately %1$s keys in Redis database %2$d."
 msgstr "มีคีย์ประมาณ %1$s คีย์ในฐานข้อมูล Redis %2$d"
 
-#: src/PageCache.php:167
+#: src/PageCache.php:161
 msgid "Open the home page twice in a private browser window and look for X-Nova-Cache: HIT in the second response."
 msgstr "เปิดหน้าแรกสองครั้งในหน้าต่างเบราว์เซอร์ส่วนตัว แล้วสังเกตหา X-Nova-Cache: HIT ในการตอบกลับครั้งที่สอง"
 
-#: src/PageCache.php:171
-#: src/PageCache.php:190
+#: src/PageCache.php:165
+#: src/PageCache.php:184
 msgid "Purge page cache"
 msgstr "ล้างแคชหน้าเว็บ"
 
-#: src/PageCache.php:203
+#: src/PageCache.php:197
 msgid "Method Not Allowed."
 msgstr "ไม่อนุญาตให้ใช้เมธอดนี้ (Method Not Allowed)"
 
-#: src/PageCache.php:290
+#: src/PageCache.php:284
 msgid "A foreign advanced-cache.php is installed."
 msgstr "มีไฟล์ advanced-cache.php อื่นติดตั้งอยู่"
 
-#: src/PageCache.php:293
+#: src/PageCache.php:287
 msgid "Nova advanced-cache.php is absent."
 msgstr "ไม่พบไฟล์ advanced-cache.php ของ Nova"
 
-#: src/PageCache.php:296
+#: src/PageCache.php:290
 msgid "Nova advanced-cache.php is enabled."
 msgstr "เปิดใช้งาน advanced-cache.php ของ Nova แล้ว"
 
-#: src/PageCache.php:297
+#: src/PageCache.php:291
 msgid "Nova advanced-cache.php is installed. Enable WP_CACHE to load it."
 msgstr "ติดตั้ง advanced-cache.php ของ Nova แล้ว กรุณาเปิดใช้งาน WP_CACHE เพื่อโหลดไฟล์นี้"
 
-#: src/Seo/Admin.php:85
-#: src/Seo/Admin.php:86
-#: src/Seo/Admin.php:122
-msgid "Nova SEO"
-msgstr "Nova SEO"
-
-#: src/Seo/Admin.php:101
+#: src/Seo/Admin.php:95
 msgid "Default Open Graph image"
 msgstr "รูปภาพ Open Graph เริ่มต้น"
 
-#: src/Seo/Admin.php:102
+#: src/Seo/Admin.php:96
 msgid "Title separator"
 msgstr "ตัวคั่นชื่อเรื่อง"
 
-#: src/Seo/Admin.php:103
+#: src/Seo/Admin.php:97
 msgid "Structured data"
 msgstr "ข้อมูลแบบมีโครงสร้าง (Structured data)"
 
-#: src/Seo/Admin.php:104
+#: src/Seo/Admin.php:98
 msgid "Organization logo override"
 msgstr "แทนที่โลโก้องค์กร"
 
-#: src/Seo/Admin.php:151
+#: src/Seo/Admin.php:145
 msgid "Output JSON-LD structured data"
 msgstr "แสดงผลข้อมูลโครงสร้าง JSON-LD"
 
-#: src/Seo/Admin.php:163
+#: src/Seo/Admin.php:157
 msgid "Choose image"
 msgstr "เลือกรูปภาพ"
 
-#: src/Seo/Admin.php:165
+#: src/Seo/Admin.php:159
 msgid "Remove image"
 msgstr "ลบรูปภาพ"
+
+#: src/Admin/Menu.php:52
+msgid "Overview"
+msgstr "ภาพรวม"
+
+#: src/Admin/Menu.php:53
+msgid "Company info"
+msgstr "ข้อมูลบริษัท"
+
+#: src/Admin/Menu.php:54
+msgid "Speed & cache"
+msgstr "ความเร็วและแคช"
+
+#: src/Admin/Menu.php:55
+msgid "SEO"
+msgstr "SEO"
+
+#: src/Admin/Menu.php:57
+msgid "Cookies & PDPA"
+msgstr "คุกกี้และ PDPA"
+
+#: src/Admin/Menu.php:58
+msgid "Activity log"
+msgstr "บันทึกกิจกรรม"
+
+#: src/Admin/Overview.php:45
+msgid "Everything that keeps this site fast, findable and safe — in one place."
+msgstr "ทุกอย่างที่ทำให้เว็บไซต์นี้เร็ว ค้นหาเจอ และปลอดภัย รวมไว้ในที่เดียว"
+
+#. translators: %s: screen name, e.g. "SEO"
+#: src/Admin/Overview.php:75
+#, php-format
+msgid "Open %s"
+msgstr "เปิด %s"
+
+#: src/Admin/Overview.php:89
+msgid "Some contact details are empty."
+msgstr "ข้อมูลติดต่อบางช่องยังว่างอยู่"
+
+#: src/Admin/Overview.php:89
+msgid "Contact details are complete."
+msgstr "ข้อมูลติดต่อครบแล้ว"
+
+#: src/Admin/Overview.php:91
+msgid "Name"
+msgstr "ชื่อ"
+
+#: src/Admin/Overview.php:105
+msgid "Page cache"
+msgstr "แคชหน้าเว็บ"
+
+#: src/Admin/Overview.php:105
+#: src/Admin/Overview.php:110
+msgid "On (Redis)"
+msgstr "เปิด (Redis)"
+
+#: src/Admin/Overview.php:105
+#: src/Admin/Overview.php:110
+msgid "Off"
+msgstr "ปิด"
+
+#: src/Admin/Overview.php:108
+msgid "Cached entries"
+msgstr "จำนวนหน้าในแคช"
+
+#: src/Admin/Overview.php:110
+msgid "Object cache"
+msgstr "Object cache"
+
+#: src/Admin/Overview.php:111
+msgid "New images"
+msgstr "รูปที่อัปโหลดใหม่"
+
+#: src/Admin/Overview.php:111
+msgid "Saved as WebP"
+msgstr "บันทึกเป็น WebP"
+
+#: src/Admin/Overview.php:116
+msgid "Pages are served from the cache."
+msgstr "หน้าเว็บส่งจากแคชอยู่"
+
+#: src/Admin/Overview.php:116
+msgid "The page cache is not running."
+msgstr "แคชหน้าเว็บไม่ได้ทำงาน"
+
+#: src/Admin/Overview.php:130
+msgid "Search engines can index the site."
+msgstr "เครื่องมือค้นหาเก็บข้อมูลเว็บไซต์ได้"
+
+#: src/Admin/Overview.php:133
+msgid "Search engines are blocked on a production site."
+msgstr "เว็บไซต์จริงยังปิดไม่ให้เครื่องมือค้นหาเก็บข้อมูล"
+
+#: src/Admin/Overview.php:136
+msgid "Search engines are blocked (normal for a non-production site)."
+msgstr "ปิดไม่ให้เครื่องมือค้นหาเก็บข้อมูล (ปกติสำหรับเว็บที่ยังไม่ใช่เว็บจริง)"
+
+#: src/Admin/Overview.php:144
+msgid "Sitemap"
+msgstr "แผนผังเว็บไซต์"
+
+#: src/Admin/Overview.php:145
+msgid "Default share image"
+msgstr "รูปตั้งต้นสำหรับแชร์"
+
+#: src/Admin/Overview.php:145
+msgid "Set"
+msgstr "ตั้งแล้ว"
+
+#: src/Admin/Overview.php:145
+msgid "Not set"
+msgstr "ยังไม่ได้ตั้ง"
+
+#: src/Admin/Overview.php:164
+msgid "Set up two-factor sign-in for your account."
+msgstr "ตั้งค่าการยืนยันตัวตนสองชั้นให้บัญชีของคุณ"
+
+#: src/Admin/Overview.php:165
+msgid "Some IP addresses are locked out right now."
+msgstr "ขณะนี้มีบาง IP ถูกล็อกอยู่"
+
+#: src/Admin/Overview.php:165
+msgid "No active threats."
+msgstr "ไม่พบภัยคุกคามในขณะนี้"
+
+#: src/Admin/Overview.php:172
+msgid "Locked-out IPs"
+msgstr "IP ที่ถูกล็อก"
+
+#: src/Admin/Overview.php:173
+msgid "Two-factor for admins"
+msgstr "การยืนยันสองชั้นสำหรับแอดมิน"
+
+#: src/Admin/Overview.php:173
+msgid "Required"
+msgstr "บังคับ"
+
+#: src/Admin/Overview.php:173
+msgid "Optional"
+msgstr "ไม่บังคับ"
+
+#: src/Admin/Overview.php:174
+msgid "Your account"
+msgstr "บัญชีของคุณ"
+
+#: src/Admin/Overview.php:174
+msgid "Two-factor on"
+msgstr "เปิดการยืนยันสองชั้นแล้ว"
+
+#: src/Admin/Overview.php:174
+msgid "Two-factor off"
+msgstr "ยังไม่ได้เปิดการยืนยันสองชั้น"
+
+#: src/Admin/Overview.php:175
+msgid "Blocked scripts (7 days)"
+msgstr "สคริปต์ที่ถูกบล็อก (7 วัน)"
+
+#: src/Admin/Overview.php:189
+msgid "The cookie banner is off."
+msgstr "แบนเนอร์คุกกี้ปิดอยู่"
+
+#: src/Admin/Overview.php:191
+msgid "Link your privacy policy page in both languages."
+msgstr "เลือกหน้านโยบายความเป็นส่วนตัวให้ครบทั้งสองภาษา"
+
+#: src/Admin/Overview.php:193
+msgid "The cookie banner is on."
+msgstr "แบนเนอร์คุกกี้เปิดอยู่"
+
+#: src/Admin/Overview.php:201
+msgid "Accepted all (30 days)"
+msgstr "ยอมรับทั้งหมด (30 วัน)"
+
+#: src/Admin/Overview.php:202
+msgid "Rejected (30 days)"
+msgstr "ปฏิเสธ (30 วัน)"
+
+#: src/Admin/Overview.php:203
+msgid "Chose some (30 days)"
+msgstr "เลือกบางประเภท (30 วัน)"
+
+#: src/Admin/Overview.php:214
+msgid "Nothing recorded yet."
+msgstr "ยังไม่มีบันทึก"
+
+#. translators: %s: human time difference, e.g. "5 mins"
+#: src/Admin/Overview.php:221
+#, php-format
+msgid "%s ago"
+msgstr "%sที่แล้ว"
+
+#: src/Admin/Overview.php:232
+msgid "Latest events"
+msgstr "เหตุการณ์ล่าสุด"
+
+#: src/Hardening.php:788
+msgid "Lost your password?"
+msgstr "ลืมรหัสผ่าน?"

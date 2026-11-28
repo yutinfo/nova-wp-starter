@@ -597,19 +597,13 @@ final class Consent {
 	/* ------------------------------------------------------------------ admin */
 
 	public function add_menu(): void {
-		add_options_page(
-			__( 'Nova Privacy', 'nova-core' ),
-			__( 'Nova Privacy', 'nova-core' ),
-			'manage_options',
-			self::PAGE_SLUG,
-			[ $this, 'render_page' ]
-		);
+		\Nova\Core\Admin\Menu::add_page( self::PAGE_SLUG, [ $this, 'render_page' ] );
 	}
 
 	/**
 	 * @return array{accept:int,reject:int,partial:int}
 	 */
-	private function stats(): array {
+	public function stats(): array {
 		global $wpdb;
 
 		$table = self::table();
@@ -711,7 +705,7 @@ final class Consent {
 		$stats = $this->stats();
 		$url   = wp_nonce_url( admin_url( 'admin-post.php?action=nova_consent_export' ), 'nova_consent_export' );
 
-		echo '<div class="wrap"><h1>' . esc_html__( 'Nova Privacy', 'nova-core' ) . '</h1>';
+		echo '<div class="wrap"><h1>' . esc_html( get_admin_page_title() ) . '</h1>';
 		settings_errors();
 
 		echo '<h2>' . esc_html__( 'Consent choices, last 30 days', 'nova-core' ) . '</h2>';

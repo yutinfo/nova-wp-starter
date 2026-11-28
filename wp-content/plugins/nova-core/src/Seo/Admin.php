@@ -81,13 +81,7 @@ final class Admin {
 	}
 
 	public function add_menu(): void {
-		add_options_page(
-			__( 'Nova SEO', 'nova-core' ),
-			__( 'Nova SEO', 'nova-core' ),
-			'manage_options',
-			self::SLUG,
-			[ $this, 'render_settings' ]
-		);
+		\Nova\Core\Admin\Menu::add_page( self::SLUG, [ $this, 'render_settings' ] );
 	}
 
 	public function register_settings(): void {
@@ -119,7 +113,7 @@ final class Admin {
 		if ( ! current_user_can( 'manage_options' ) ) {
 			wp_die( esc_html__( 'You do not have permission to access this page.', 'nova-core' ) );
 		}
-		echo '<div class="wrap"><h1>' . esc_html__( 'Nova SEO', 'nova-core' ) . '</h1>';
+		echo '<div class="wrap"><h1>' . esc_html( get_admin_page_title() ) . '</h1>';
 		settings_errors();
 		echo '<form method="post" action="options.php">';
 		settings_fields( self::SLUG );

@@ -31,15 +31,19 @@ docker compose run --rm wpcli wp eval-file /scripts/seed-content.php  # TH/EN de
 | PageCache | WP Super Cache | Redis full-page cache served before WordPress loads (≈3 ms in-container); purges on any content change; admin bar "Purge page cache"; `wp nova cache purge|status|install` |
 | Performance | — | CF7 assets only on form pages, no emoji/embed/jQuery bloat, minified CSS inlined, per-language font preloads, hero LCP preload, prerender on tap |
 | Images | EWWW | WebP sub-sizes (q78, metadata stripped); `wp nova images regenerate` |
-| Seo | Yoast SEO | titles, descriptions, canonical, robots, Open Graph/Twitter, JSON-LD graph, core sitemaps, editor sidebar panel; Settings → Nova SEO; `wp nova seo check /path` |
+| Seo | Yoast SEO | titles, descriptions, canonical, robots, Open Graph/Twitter, JSON-LD graph, core sitemaps, editor sidebar panel; Nova → SEO; `wp nova seo check /path` |
 | Csp | — | hash-based Content-Security-Policy (no `unsafe-inline` scripts), cache-safe; reports at `/wp-json/nova/v1/csp-report` |
 | Hardening | — | usernames hidden, XML-RPC/pingbacks off, comments closed, app passwords off, version leaks removed, upload limits, security.txt, Site Health checks, auto-updates |
-| LoginGuard | Limit Login Attempts | IP lockouts (5 → 15 min, escalation 24 h), account-attack alerts, 2FA enforced for admins in production; Settings → Nova Security |
+| LoginGuard | Limit Login Attempts | IP lockouts (5 → 15 min, escalation 24 h), account-attack alerts, 2FA enforced for admins in production; Nova → Security |
 | FormShield | — | Contact Form 7 anti-spam: honeypot, time trap, link + rate limits |
-| Consent | Complianz | PDPA cookie banner TH/EN, Google Consent Mode v2, consent log + CSV; Settings → Nova Privacy |
-| ActivityLog | Simple History | Tools → Activity Log: logins, content, plugins, settings, security events; CSV; 180-day retention |
+| Consent | Complianz | PDPA cookie banner TH/EN, Google Consent Mode v2, consent log + CSV; Nova → Cookies & PDPA |
+| ActivityLog | Simple History | Nova → Activity log: logins, content, plugins, settings, security events; CSV; 180-day retention |
 Kept (free, good): Polylang, Contact Form 7, Flamingo, Redis Object Cache, Redirection, Two Factor, UpdraftPlus, Safe SVG, Icon Block, Create Block Theme, Duplicate Post, Query Monitor (local). Installed but off: Site Kit, FluentSMTP, Wordfence.
 Every module can be switched off: `add_filter( 'nova_core_module_<slug>', '__return_false' );`.
+
+## Admin: everything under one **Nova** menu
+Overview (status of every area) · Company info · Speed & cache · SEO · Security · Cookies & PDPA · Activity log.
+Old links (`options-general.php?page=nova-*`, `tools.php?page=nova-activity`) redirect automatically.
 
 ## Security layers
 - **Edge (Apache, `docker/wordpress/nova.conf`)**: version hidden, no directory listing, sensitive files/backups/dotfiles denied, no PHP in uploads, no direct PHP in internals, `?author=` blocked, HSTS (HTTPS), security headers on every response, brotli.
@@ -52,7 +56,7 @@ Every module can be switched off: `add_filter( 'nova_core_module_<slug>', '__ret
 2. `docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build` behind an HTTPS reverse proxy (Caddy/Traefik/Cloudflare Tunnel). Behind a proxy on another host, add `define('NOVA_TRUSTED_PROXIES','<proxy ip/cidr>');` to `WORDPRESS_CONFIG_EXTRA`.
 3. `docker compose run --rm wpcli sh /scripts/setup.sh` (sets indexing on in production, refuses user `admin`).
 4. Log in → enroll Two Factor (enforced for administrators in production; keep the backup codes). Recovery: `wp user meta delete <id> _two_factor_enabled_providers`.
-5. UpdraftPlus → remote backups (Google Drive etc.). Settings → Nova Privacy → link your privacy page per language. Site Kit if you want Analytics (add its domains via the `nova_csp_directives` filter).
+5. UpdraftPlus → remote backups (Google Drive etc.). Nova → Cookies & PDPA → link your privacy page per language. Site Kit if you want Analytics (add its domains via the `nova_csp_directives` filter).
 6. Run `bash scripts/security-check.sh https://your-domain` and Lighthouse again.
 
 ## Repo layout

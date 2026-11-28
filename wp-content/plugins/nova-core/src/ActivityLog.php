@@ -605,13 +605,7 @@ final class ActivityLog {
 	/* ------------------------------------------------------------------ admin */
 
 	public function add_menu(): void {
-		add_management_page(
-			__( 'Activity Log', 'nova-core' ),
-			__( 'Activity Log', 'nova-core' ),
-			'manage_options',
-			self::PAGE_SLUG,
-			[ $this, 'render_page' ]
-		);
+		\Nova\Core\Admin\Menu::add_page( self::PAGE_SLUG, [ $this, 'render_page' ] );
 	}
 
 	/**
@@ -709,7 +703,7 @@ final class ActivityLog {
 		$days = max( 1, min( 3650, $days ) );
 		update_option( self::RETENTION_OPTION, $days, false );
 
-		wp_safe_redirect( add_query_arg( [ 'page' => self::PAGE_SLUG, 'updated' => '1' ], admin_url( 'tools.php' ) ) );
+		wp_safe_redirect( add_query_arg( [ 'page' => self::PAGE_SLUG, 'updated' => '1' ], admin_url( 'admin.php' ) ) );
 		exit;
 	}
 
@@ -723,7 +717,7 @@ final class ActivityLog {
 		$table   = new ListTable( $filters );
 		$table->prepare_items();
 
-		echo '<div class="wrap"><h1 class="wp-heading-inline">' . esc_html__( 'Activity Log', 'nova-core' ) . '</h1><hr class="wp-header-end">';
+		echo '<div class="wrap"><h1 class="wp-heading-inline">' . esc_html( get_admin_page_title() ) . '</h1><hr class="wp-header-end">';
 
 		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- display only.
 		if ( isset( $_GET['updated'] ) ) {
@@ -731,7 +725,7 @@ final class ActivityLog {
 		}
 
 		// Filters.
-		echo '<form method="get" action="' . esc_url( admin_url( 'tools.php' ) ) . '">';
+		echo '<form method="get" action="' . esc_url( admin_url( 'admin.php' ) ) . '">';
 		echo '<input type="hidden" name="page" value="' . esc_attr( self::PAGE_SLUG ) . '">';
 		echo '<p>';
 
@@ -763,7 +757,7 @@ final class ActivityLog {
 		$export = wp_nonce_url(
 			add_query_arg(
 				array_merge( array_filter( $filters, static fn( string $v ): bool => '' !== $v ), [ 'page' => self::PAGE_SLUG, 'nova_export' => '1' ] ),
-				admin_url( 'tools.php' )
+				admin_url( 'admin.php' )
 			),
 			'nova_activity_export'
 		);

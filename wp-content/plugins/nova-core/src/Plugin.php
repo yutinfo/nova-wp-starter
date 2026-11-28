@@ -20,6 +20,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 final class Plugin {
 	/** @var array<string, class-string> slug => class */
 	private const MODULES = [
+		'admin-menu'   => Admin\Menu::class,
 		'post-types'   => PostTypes::class,
 		'meta'         => Meta::class,
 		'bindings'     => Bindings::class,
