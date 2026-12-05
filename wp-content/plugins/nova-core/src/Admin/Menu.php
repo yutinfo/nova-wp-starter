@@ -16,6 +16,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  *   ├─ Speed & cache     (nova-performance)
  *   ├─ SEO               (nova-seo)
  *   ├─ Security          (nova-security)
+ *   ├─ Backups           (nova-backups)
  *   ├─ Cookies & PDPA    (nova-privacy)
  *   └─ Activity log      (nova-activity)
  *
@@ -32,8 +33,9 @@ final class Menu {
 		'nova-performance' => 2,
 		'nova-seo'         => 3,
 		'nova-security'    => 4,
-		'nova-privacy'     => 5,
-		'nova-activity'    => 6,
+		'nova-backups'     => 5,
+		'nova-privacy'     => 6,
+		'nova-activity'    => 7,
 	];
 
 	public function register(): void {
@@ -54,6 +56,7 @@ final class Menu {
 			'nova-performance' => __( 'Speed & cache', 'nova-core' ),
 			'nova-seo'         => __( 'SEO', 'nova-core' ),
 			'nova-security'    => __( 'Security', 'nova-core' ),
+			'nova-backups'     => __( 'Backups', 'nova-core' ),
 			'nova-privacy'     => __( 'Cookies & PDPA', 'nova-core' ),
 			'nova-activity'    => __( 'Activity log', 'nova-core' ),
 		];

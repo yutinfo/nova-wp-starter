@@ -29,9 +29,18 @@ services:
       - ./docker/php.ini:/usr/local/etc/php/conf.d/zz-site.ini:ro
       - ./docker/php-production.ini:/usr/local/etc/php/conf.d/zz-site-production.ini:ro
       - ./docker/wordpress/remoteip-production.conf:/etc/apache2/conf-enabled/zz-remoteip.conf:ro
+      - backup_status:/var/lib/nova-backup:ro
     logging:
       driver: json-file
       options: { max-size: "10m", max-file: "5" }
+
+  # Keep backups off the web root's disk if you can (BACKUP_DIR=/srv/backups/nova), and set up an
+  # off-site copy (.env.backup) — a backup on the same server does not survive losing the server.
+  backup:
+    restart: always
+    logging:
+      driver: json-file
+      options: { max-size: "5m", max-file: "3" }
 
   db:
     restart: always

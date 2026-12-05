@@ -1106,3 +1106,227 @@ msgstr "เหตุการณ์ล่าสุด"
 #: src/Hardening.php:788
 msgid "Lost your password?"
 msgstr "ลืมรหัสผ่าน?"
+
+#: src/Backups.php
+#, php-format
+msgid "Last backup %s ago, and it passed a test restore."
+msgstr "สำรองล่าสุดเมื่อ %s ที่แล้ว และผ่านการทดสอบกู้คืนแล้ว"
+
+#: src/Backups.php
+#, php-format
+msgid "Last backup %s ago."
+msgstr "สำรองล่าสุดเมื่อ %s ที่แล้ว"
+
+#: src/Backups.php
+#, php-format
+msgid "The last backup failed: %s"
+msgstr "การสำรองครั้งล่าสุดล้มเหลว: %s"
+
+#: src/Backups.php
+#, php-format
+msgid "No backup for %s. Is the backup container running?"
+msgstr "ไม่มีการสำรองข้อมูลมา %s แล้ว ตรวจดูว่าคอนเทนเนอร์ backup ยังทำงานอยู่"
+
+#: src/Backups.php
+msgid "No backups yet. Is the backup container running?"
+msgstr "ยังไม่มีข้อมูลสำรอง ตรวจดูว่าคอนเทนเนอร์ backup ทำงานอยู่"
+
+#: src/Backups.php
+msgid "Every night the database and wp-content (uploads, plugins, languages) are backed up, test-restored into a throwaway database, and old backups are removed. Backups are kept outside WordPress, so this page can only show them."
+msgstr "ทุกคืนระบบจะสำรองฐานข้อมูลและ wp-content (ไฟล์อัปโหลด ปลั๊กอิน ไฟล์ภาษา) ทดสอบกู้คืนลงฐานข้อมูลชั่วคราว แล้วลบชุดสำรองที่เก่าเกินกำหนด ข้อมูลสำรองเก็บไว้นอก WordPress หน้านี้จึงทำได้แค่แสดงสถานะ"
+
+#: src/Backups.php
+msgid "Last backup"
+msgstr "สำรองล่าสุด"
+
+#: src/Backups.php
+msgid "Next backup"
+msgstr "สำรองครั้งถัดไป"
+
+#: src/Backups.php
+msgid "Test restore"
+msgstr "ทดสอบกู้คืน"
+
+#: src/Backups.php
+#, php-format
+msgid "Passed: %1$s tables, %2$s published items"
+msgstr "ผ่าน: %1$s ตาราง เนื้อหาที่เผยแพร่ %2$s รายการ"
+
+#: src/Backups.php
+msgid "Encryption"
+msgstr "การเข้ารหัส"
+
+#: src/Backups.php
+msgid "On (age): only the private key can open the backups"
+msgstr "เปิด (age): เปิดข้อมูลสำรองได้ด้วยกุญแจส่วนตัวเท่านั้น"
+
+#: src/Backups.php
+msgid "Off-site copy"
+msgstr "สำเนานอกเซิร์ฟเวอร์"
+
+#: src/Backups.php
+msgid "On"
+msgstr "เปิด"
+
+#: src/Backups.php
+msgid "Failed on the last backup"
+msgstr "ล้มเหลวในการสำรองครั้งล่าสุด"
+
+#: src/Backups.php
+msgid "Off: backups are only on this server"
+msgstr "ปิด: ข้อมูลสำรองอยู่บนเซิร์ฟเวอร์นี้เท่านั้น"
+
+#: src/Backups.php
+msgid "Kept"
+msgstr "จำนวนที่เก็บ"
+
+#: src/Backups.php
+#, php-format
+msgid "%1$s daily, %2$s weekly, %3$s monthly; manual backups %4$s days"
+msgstr "รายวัน %1$s ชุด รายสัปดาห์ %2$s ชุด รายเดือน %3$s ชุด สำรองเอง %4$s วัน"
+
+#: src/Backups.php
+msgid "Free space for backups"
+msgstr "พื้นที่ว่างสำหรับข้อมูลสำรอง"
+
+#: src/Backups.php
+msgid "Last restore"
+msgstr "กู้คืนล่าสุด"
+
+#: src/Backups.php
+msgid "Backups on the server"
+msgstr "ชุดสำรองบนเซิร์ฟเวอร์"
+
+#: src/Backups.php
+msgid "None yet."
+msgstr "ยังไม่มี"
+
+#: src/Backups.php
+msgid "Backup"
+msgstr "ชุดสำรอง"
+
+#: src/Backups.php
+msgid "Type"
+msgstr "ประเภท"
+
+#: src/Backups.php
+msgid "Size"
+msgstr "ขนาด"
+
+#: src/Backups.php
+msgid "Encrypted"
+msgstr "เข้ารหัส"
+
+#: src/Backups.php
+msgid "Nightly"
+msgstr "อัตโนมัติรายคืน"
+
+#: src/Backups.php
+msgid "Manual"
+msgstr "สำรองเอง"
+
+#: src/Backups.php
+msgid "Before a restore"
+msgstr "ก่อนกู้คืน"
+
+#: src/Backups.php
+msgid "Passed"
+msgstr "ผ่าน"
+
+#: src/Backups.php
+msgid "Yes"
+msgstr "ใช่"
+
+#: src/Backups.php
+msgid "No"
+msgstr "ไม่"
+
+#: src/Backups.php
+msgid "Back up now"
+msgstr "สำรองทันที"
+
+#: src/Backups.php
+msgid "List backups"
+msgstr "ดูรายการชุดสำรอง"
+
+#: src/Backups.php
+msgid "Restore a backup (asks for confirmation, takes a safety backup first)"
+msgstr "กู้คืนข้อมูล (ถามยืนยันก่อน และสำรองข้อมูลปัจจุบันไว้ให้อัตโนมัติ)"
+
+#: src/Backups.php
+msgid "See the backup log"
+msgstr "ดูบันทึกการสำรอง"
+
+#: src/Backups.php
+msgid "On the server"
+msgstr "บนเซิร์ฟเวอร์"
+
+#: src/Backups.php
+msgid "Run these in the project folder. Settings (time, how many to keep, encryption, off-site copy) are in .env; see README → Backups."
+msgstr "รันคำสั่งเหล่านี้ในโฟลเดอร์โปรเจกต์ ค่าตั้ง (เวลา จำนวนที่เก็บ การเข้ารหัส สำเนานอกเซิร์ฟเวอร์) อยู่ในไฟล์ .env ดูวิธีตั้งค่าใน README → Backups"
+
+#: src/Backups.php
+#, php-format
+msgid "%1$s (%2$s ago)"
+msgstr "%1$s (%2$s ที่แล้ว)"
+
+#: src/Backups.php
+msgid "Backups"
+msgstr "สำรองข้อมูล"
+
+#: src/Backups.php
+msgid "Backups run every night"
+msgstr "สำรองข้อมูลทุกคืนตามปกติ"
+
+#: src/Backups.php
+msgid "Open Backups"
+msgstr "เปิดหน้าสำรองข้อมูล"
+
+#: src/Backups.php
+msgid "The off-site copy of the last backup failed"
+msgstr "คัดลอกข้อมูลสำรองครั้งล่าสุดไปนอกเซิร์ฟเวอร์ไม่สำเร็จ"
+
+#: src/Backups.php
+msgid "Backups are only stored on this server"
+msgstr "ข้อมูลสำรองเก็บอยู่บนเซิร์ฟเวอร์นี้เท่านั้น"
+
+#: src/Backups.php
+msgid "A backup on the same server does not survive losing the server. Set up an off-site copy (README → Backups)."
+msgstr "ถ้าเซิร์ฟเวอร์เสียหาย ข้อมูลสำรองที่อยู่เครื่องเดียวกันจะหายไปด้วย ควรตั้งค่าสำเนานอกเซิร์ฟเวอร์ (ดู README → Backups)"
+
+#: src/Backups.php
+msgid "The last backup failed"
+msgstr "การสำรองครั้งล่าสุดล้มเหลว"
+
+#: src/Backups.php
+msgid "Backups have stopped"
+msgstr "การสำรองข้อมูลหยุดทำงาน"
+
+#: src/Backups.php
+msgid "No backups found"
+msgstr "ไม่พบข้อมูลสำรอง"
+
+#: src/Backups.php
+#, php-format
+msgid "[%s] Backups need attention"
+msgstr "[%s] ระบบสำรองข้อมูลต้องตรวจสอบ"
+
+#: src/Backups.php
+msgid "Details:"
+msgstr "รายละเอียด:"
+
+#: src/Backups.php
+msgid "On the server, in the project folder:"
+msgstr "บนเซิร์ฟเวอร์ ในโฟลเดอร์โปรเจกต์:"
+
+#: src/Backups.php
+msgid "Failed"
+msgstr "ล้มเหลว"
+
+#: src/Backups.php
+msgid "Backups are not test-restored"
+msgstr "ข้อมูลสำรองยังไม่ได้ทดสอบกู้คืน"
+
+#: src/Backups.php
+msgid "Set BACKUP_VERIFY=1 so every backup is restored into a throwaway database before it counts."
+msgstr "ตั้งค่า BACKUP_VERIFY=1 เพื่อให้ทุกชุดสำรองถูกทดสอบกู้คืนลงฐานข้อมูลชั่วคราวก่อนนับว่าสำเร็จ"

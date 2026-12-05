@@ -4,6 +4,7 @@ declare(strict_types=1);
 namespace Nova\Core\Admin;
 
 use Nova\Core\ActivityLog\Store;
+use Nova\Core\Backups;
 use Nova\Core\Consent;
 use Nova\Core\Csp;
 use Nova\Core\LoginGuard;
@@ -34,6 +35,7 @@ final class Overview {
 			self::cache_card(),
 			self::seo_card(),
 			self::security_card( $env ),
+			self::backup_card( $env ),
 			self::privacy_card(),
 			self::activity_card(),
 		];
@@ -173,6 +175,37 @@ final class Overview {
 				[ __( 'Two-factor for admins', 'nova-core' ), $enforced ? __( 'Required', 'nova-core' ) : __( 'Optional', 'nova-core' ) ],
 				[ __( 'Your account', 'nova-core' ), $has_2fa ? __( 'Two-factor on', 'nova-core' ) : __( 'Two-factor off', 'nova-core' ) ],
 				[ __( 'Blocked scripts (7 days)', 'nova-core' ), number_format_i18n( $reports ) ],
+			],
+		];
+	}
+
+	/** @return array{slug:string,state:string,status:string,facts:list<array{0:string,1:string}>} */
+	private static function backup_card( string $env ): array {
+		$status = Backups::status();
+		$last   = (array) ( $status['data']['last_success'] ?? [] );
+
+		if ( Backups::OK === $status['state'] ) {
+			$state = 'production' === $env && 'ok' !== Backups::offsite( $status ) ? self::WARN : self::OK;
+		} else {
+			$state = Backups::MISSING === $status['state'] && 'production' !== $env ? self::INFO : self::WARN;
+		}
+
+		return [
+			'slug'   => Backups::PAGE_SLUG,
+			'state'  => $state,
+			'status' => Backups::describe( $status ),
+			'facts'  => [
+				[ __( 'Last backup', 'nova-core' ), null !== $status['age'] ? sprintf( /* translators: %s: human time difference, e.g. "5 mins" */ __( '%s ago', 'nova-core' ), human_time_diff( time() - $status['age'] ) ) : '—' ],
+				[ __( 'Test restore', 'nova-core' ), ! empty( $last['verified'] ) ? __( 'Passed', 'nova-core' ) : '—' ],
+				[ __( 'Encryption', 'nova-core' ), ! empty( $last['encrypted'] ) ? __( 'On', 'nova-core' ) : __( 'Off', 'nova-core' ) ],
+				[
+					__( 'Off-site copy', 'nova-core' ),
+					match ( Backups::offsite( $status ) ) {
+						'ok'     => __( 'On', 'nova-core' ),
+						'failed' => __( 'Failed', 'nova-core' ),
+						default  => __( 'Off', 'nova-core' ),
+					},
+				],
 			],
 		];
 	}

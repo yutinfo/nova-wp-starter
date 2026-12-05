@@ -98,6 +98,17 @@ done
 wp_bind="$(docker compose port wordpress 80 2>/dev/null)"
 [[ "$wp_bind" == 127.0.0.1:* || "$wp_bind" == "[::1]:"* ]] && ok "web bound to loopback ($wp_bind)" || warn "web bound to $wp_bind"
 
+echo "== Backups"
+git check-ignore -q backups/x && git check-ignore -q .env.backup && ok "backups/ and .env.backup are git-ignored" || bad "backups/ or .env.backup NOT git-ignored"
+if [[ -n "$(docker compose ps -q --status running backup 2>/dev/null)" ]]; then
+  ok "backup container running"
+  MSYS_NO_PATHCONV=1 docker compose exec -T backup nova-backup health && ok "last backup succeeded within 36 h" || warn "no successful backup in 36 h (bash scripts/backup.sh logs)"
+else
+  bad "backup container not running (docker compose up -d backup)"
+fi
+MSYS_NO_PATHCONV=1 docker compose exec -T wordpress sh -c 'test ! -e /backups && ! touch /var/lib/nova-backup/.w 2>/dev/null' \
+  && ok "web container cannot see backups or write backup status" || bad "web container can reach backups or write backup status"
+
 echo "== Login lockout (LoginGuard) — uses 6 bad logins from this IP, then clears"
 last=""
 for n in 1 2 3 4 5 6; do

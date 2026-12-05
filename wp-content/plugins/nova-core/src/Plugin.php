@@ -38,6 +38,7 @@ final class Plugin {
 		'form-shield'  => FormShield::class,
 		'consent'      => Consent::class,
 		'activity-log' => ActivityLog::class,
+		'backups'      => Backups::class,
 	];
 
 	private static ?self $instance = null;

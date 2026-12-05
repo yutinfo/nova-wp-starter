@@ -25,6 +25,7 @@ $options = [
 	'nova_activity_retention',
 	'nova_al_agg_index',
 	'nova_lg_lockouts',
+	'nova_backup_alert',
 ];
 foreach ( $options as $option ) {
 	delete_option( $option );
@@ -46,7 +47,7 @@ foreach ( $tables as $table ) {
 }
 
 // Cron hooks.
-foreach ( [ 'nova_activity_purge', 'nova_activity_flush', 'nova_consent_purge' ] as $hook ) {
+foreach ( [ 'nova_activity_purge', 'nova_activity_flush', 'nova_consent_purge', 'nova_backup_check' ] as $hook ) {
 	wp_clear_scheduled_hook( $hook );
 }
 

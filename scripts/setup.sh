@@ -31,12 +31,13 @@ wp language core install th --activate || true
 wp site switch-language th || true
 
 # Free plugins we keep. Everything else that nova-core replaces is retired below.
-ACTIVE="polylang contact-form-7 flamingo redis-cache two-factor updraftplus redirection \
+ACTIVE="polylang contact-form-7 flamingo redis-cache two-factor redirection \
 duplicate-post safe-svg icon-block create-block-theme"
 # Installed but off: need an account / production config.
 INACTIVE="google-site-kit fluent-smtp wordfence"
-# Replaced by nova-core modules (docs/DECISIONS.md D14).
-RETIRED="wp-super-cache ewww-image-optimizer limit-login-attempts-reloaded complianz-gdpr wordpress-seo simple-history"
+# Replaced by nova-core modules (docs/DECISIONS.md D14) and the backup container (D16).
+RETIRED="wp-super-cache ewww-image-optimizer limit-login-attempts-reloaded complianz-gdpr wordpress-seo simple-history \
+updraftplus"
 
 echo "==> free plugins"
 for p in $ACTIVE; do

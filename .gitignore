@@ -6,3 +6,6 @@ node_modules/
 *.log
 content/images/originals/
 tasks/lighthouse/
+# Backups contain the whole database (password hashes, form messages): never commit them.
+backups/
+.env.backup
