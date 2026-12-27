@@ -1,0 +1,81 @@
+body.login {
+	--wp-admin-theme-color: #2F5BFF;
+	--wp-admin-theme-color--rgb: 47, 91, 255;
+	--wp-admin-theme-color-darker-10: #1F3FD6;
+	--wp-admin-theme-color-darker-20: #1F3FD6;
+	--wp-admin-border-width-focus: 2px;
+	background: #F7F8FB;
+}
+
+.login #login {
+	max-inline-size: calc(100% - 24px);
+}
+
+.login #login h1 a {
+	background-image: none;
+	inline-size: fit-content;
+	max-inline-size: 100%;
+	block-size: auto;
+	overflow: visible;
+	overflow-wrap: anywhere;
+	text-indent: 0;
+	font-size: var(--nova-login-wordmark-size, 24px);
+	font-weight: 600;
+}
+
+.login #login h1 a::before {
+	content: var(--nova-login-icon, none);
+	display: block;
+	inline-size: 84px;
+	block-size: 84px;
+	object-fit: contain;
+	border-radius: 12px;
+}
+
+.login #login form {
+	background: #FFFFFF;
+	border: 1px solid #DCE2EE;
+	border-radius: 12px;
+	box-shadow: 0 6px 24px rgb(10 16 36 / 8%);
+}
+
+.login a:not(.button),
+.login #login h1 a,
+.login #nav a,
+.login #backtoblog a {
+	color: #2F5BFF;
+}
+
+.login a:not(.button):is(:hover, :active),
+.login #login h1 a:is(:hover, :active),
+.login #nav a:is(:hover, :active),
+.login #backtoblog a:is(:hover, :active) {
+	color: #1F3FD6;
+}
+
+.login.wp-core-ui .button-primary:not(:disabled, .disabled, [aria-disabled="true"]) {
+	background: #2F5BFF;
+	border-color: #2F5BFF;
+	color: #FFFFFF;
+}
+
+.login.wp-core-ui .button-primary:not(:disabled, .disabled, [aria-disabled="true"]):is(:hover, :active) {
+	background: #1F3FD6;
+	border-color: #1F3FD6;
+}
+
+.login #language-switcher,
+.login #language-switcher select {
+	max-inline-size: calc(100% - 24px);
+}
+
+body.login :is(a, button, input, select, textarea, [tabindex]):focus-visible {
+	outline: 2px solid #2F5BFF;
+	outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	body.login :is(a, button, input, select, textarea) {
+		transition: none;
+	}
+}

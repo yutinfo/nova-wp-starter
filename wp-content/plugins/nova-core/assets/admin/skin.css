@@ -1,0 +1,51 @@
+/*
+ * Apply the UI font to chrome and text controls without inheriting into the editor canvas.
+ * The canvas is matched with [class~="…"], not the class selector: the block editor copies every
+ * admin stylesheet that mentions that class selector into its iframe and logs a warning for it.
+ */
+body.nova-skin #adminmenu :is(a, .wp-submenu-head),
+body.nova-skin #collapse-button,
+body.nova-skin #wpadminbar :is(.ab-item, .ab-label):not(.ab-icon, .dashicons),
+body.nova-skin :is(#wpbody-content, #wpfooter, .media-modal) :is(
+	h1, h2, h3, h4, h5, h6, p, li, dt, dd, th, td, legend, label, a, summary, button, input, select, textarea
+):not(.dashicons, .ab-icon, .wp-menu-image, .code, .monospace):not(
+	[class~="editor-styles-wrapper"] *, .block-editor-block-list__layout *, code *, pre *, kbd *, .CodeMirror *
+) {
+	font-family: var(--nova-ui-font, -apple-system), BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen-Sans, Ubuntu, Cantarell, "Helvetica Neue", sans-serif;
+}
+
+body.nova-skin.wp-core-ui :is(.button, .page-title-action):not([class~="editor-styles-wrapper"] *, .block-editor-block-list__layout *),
+body.nova-skin :is(
+	select, textarea, input:not([type="checkbox"], [type="radio"], [type="range"], [type="hidden"])
+):not([class~="editor-styles-wrapper"] *, .block-editor-block-list__layout *) {
+	border-radius: 6px;
+}
+
+body.nova-skin :is(.postbox, .stuffbox) {
+	border-radius: 8px;
+}
+
+body.nova-skin .widefat :is(thead, tfoot) :is(th, td) {
+	background-color: #F7F8FB;
+}
+
+body.nova-skin :is(a, button, summary, input, select, textarea, [tabindex], [contenteditable="true"]):focus-visible:not(
+	[class~="editor-styles-wrapper"] *, .block-editor-block-list__layout *
+) {
+	outline: 2px solid var(--wp-admin-theme-color, #2F5BFF);
+	outline-offset: 2px;
+}
+
+body.nova-skin :is(#adminmenu, #wpadminbar) :focus-visible,
+body.nova-skin #collapse-button:focus-visible {
+	outline: 2px solid #FFFFFF;
+	outline-offset: -2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	body.nova-skin :is(a, button, summary, input, select, textarea, [tabindex]):not(
+		[class~="editor-styles-wrapper"] *, .block-editor-block-list__layout *
+	) {
+		transition: none;
+	}
+}
