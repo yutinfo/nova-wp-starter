@@ -27,9 +27,12 @@ services:
       - ./wp-content/themes/nova:/var/www/html/wp-content/themes/nova:ro
       - ./wp-content/plugins/nova-core:/var/www/html/wp-content/plugins/nova-core:ro
       - ./docker/php.ini:/usr/local/etc/php/conf.d/zz-site.ini:ro
-      - ./docker/php-production.ini:/usr/local/etc/php/conf.d/zz-site-production.ini:ro
+      # "zzz-": PHP reads conf.d in name order and the last value wins. As zz-site-production.ini this
+      # file was read before zz-site.ini ("-" sorts before "."), which then put its own values back.
+      - ./docker/php-production.ini:/usr/local/etc/php/conf.d/zzz-site-production.ini:ro
       - ./docker/wordpress/remoteip-production.conf:/etc/apache2/conf-enabled/zz-remoteip.conf:ro
       - backup_status:/var/lib/nova-backup:ro
+      - redis_run:/var/run/redis:ro
     logging:
       driver: json-file
       options: { max-size: "10m", max-file: "5" }
@@ -50,6 +53,18 @@ services:
 
   redis:
     restart: always
+
+  cron:
+    restart: always
+    volumes: !override
+      - wp_core:/var/www/html
+      - ./wp-content/themes/nova:/var/www/html/wp-content/themes/nova:ro
+      - ./wp-content/plugins/nova-core:/var/www/html/wp-content/plugins/nova-core:ro
+      - backup_status:/var/lib/nova-backup:ro
+      - redis_run:/var/run/redis:ro
+    logging:
+      driver: json-file
+      options: { max-size: "5m", max-file: "3" }
 
   # Local-only services are not part of production.
   mailpit:

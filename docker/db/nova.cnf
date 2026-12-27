@@ -1,0 +1,17 @@
+# Nova — MariaDB settings for a single WordPress site (mounted read-only by docker-compose.yml).
+# Sized for the container's memory limit (DB_MEM_LIMIT, default 768m); raise both together.
+[mariadbd]
+# Most of the database fits in memory: pages, posts and options of a company site are a few hundred MB at most.
+innodb_buffer_pool_size = 256M
+innodb_log_file_size    = 64M
+innodb_flush_method     = O_DIRECT
+
+# One connection per web worker plus WP-CLI, cron, backups and an admin tool.
+max_connections = 60
+# Connections are authenticated by user and password only; skipping reverse DNS removes a lookup per connect.
+skip_name_resolve = ON
+# A SQL injection must not be able to read files through the client.
+local_infile = OFF
+
+tmp_table_size      = 32M
+max_heap_table_size = 32M
