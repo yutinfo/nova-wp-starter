@@ -42,6 +42,8 @@ register_activation_hook(
 	__FILE__,
 	static function (): void {
 		\Nova\Core\PostTypes::activate();
+		// Rate-limit table (it is also created on first use if it is ever missing).
+		\Nova\Core\Support\RateLimiter::install();
 		// Create module tables up front (modules also self-heal on admin_init / rest_api_init).
 		if ( class_exists( \Nova\Core\Consent::class ) ) {
 			( new \Nova\Core\Consent() )->maybe_install();

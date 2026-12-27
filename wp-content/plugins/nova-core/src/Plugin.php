@@ -21,6 +21,7 @@ final class Plugin {
 	/** @var array<string, class-string> slug => class */
 	private const MODULES = [
 		'admin-menu'   => Admin\Menu::class,
+		'admin-skin'   => Admin\Skin::class,
 		'post-types'   => PostTypes::class,
 		'meta'         => Meta::class,
 		'bindings'     => Bindings::class,
@@ -62,6 +63,8 @@ final class Plugin {
 		$this->initialized = true;
 
 		add_action( 'init', [ $this, 'load_textdomain' ], 1 );
+		add_action( 'init', [ $this, 'schedule_limits_purge' ] );
+		add_action( Support\RateLimiter::PURGE_HOOK, [ Support\RateLimiter::class, 'purge' ] );
 
 		foreach ( self::MODULES as $slug => $class ) {
 			if ( ! class_exists( $class ) ) {
@@ -75,6 +78,15 @@ final class Plugin {
 			if ( method_exists( $module, 'register' ) ) {
 				$module->register();
 			}
+		}
+	}
+
+	/**
+	 * Ended rate-limit entries are harmless (they are ignored when read) but should not pile up.
+	 */
+	public function schedule_limits_purge(): void {
+		if ( ! wp_next_scheduled( Support\RateLimiter::PURGE_HOOK ) ) {
+			wp_schedule_event( time() + HOUR_IN_SECONDS, 'hourly', Support\RateLimiter::PURGE_HOOK );
 		}
 	}
 

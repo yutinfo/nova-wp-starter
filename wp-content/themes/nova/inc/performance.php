@@ -97,7 +97,8 @@ add_filter('render_block', static function (string $content, array $block): stri
         return $content;
     }
 
-    $classes = preg_split('/\s+/', trim($block['attrs']['className'] ?? '')) ?: [];
+    $class_name = $block['attrs']['className'] ?? '';
+    $classes = preg_split('/\s+/', trim(is_string($class_name) ? $class_name : '')) ?: [];
     if (!in_array('nova-hero', $classes, true)) {
         return $content;
     }
@@ -173,7 +174,8 @@ add_filter('wp_get_attachment_image_attributes', static function (array $attribu
         return $attributes;
     }
 
-    $classes = preg_split('/\s+/', trim((string) ($attributes['class'] ?? ''))) ?: [];
+    $class_name = $attributes['class'] ?? '';
+    $classes = preg_split('/\s+/', trim(is_string($class_name) ? $class_name : '')) ?: [];
     if (
         in_array('custom-logo', $classes, true)
         || in_array('nova-hero-image', $classes, true)

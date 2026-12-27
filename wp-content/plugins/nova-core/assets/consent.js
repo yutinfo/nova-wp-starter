@@ -4,7 +4,7 @@
 
 	const COOKIE = 'nova_consent';
 	const MAX_AGE = 180 * 24 * 60 * 60;
-	const root = document.querySelector( '[data-nova-consent-root]' );
+	const root = document.querySelector( 'body > [data-nova-consent-root]' );
 	if ( ! root ) {
 		return;
 	}
@@ -146,7 +146,6 @@
 			const current = readCookie();
 			if ( current && current.nonce === receipt.nonce ) {
 				writeCookie( { ...current, ...lastReceipt } );
-				return true;
 			}
 		} catch ( e ) {
 			// Keep the local choice if the receipt request fails.
@@ -182,8 +181,8 @@
 		}
 
 		pendingLog = pendingLog.then( async () => {
-			const saved = await sendLog( data );
-			if ( revoked && saved && readCookie()?.nonce === data.nonce ) {
+			await sendLog( data );
+			if ( revoked && readCookie()?.nonce === data.nonce ) {
 				// Already-loaded third-party scripts cannot be unloaded: reload without them.
 				location.reload();
 			}

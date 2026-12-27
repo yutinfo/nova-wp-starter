@@ -26,6 +26,7 @@ $options = [
 	'nova_al_agg_index',
 	'nova_lg_lockouts',
 	'nova_backup_alert',
+	'nova_admin_scheme_applied',
 ];
 foreach ( $options as $option ) {
 	delete_option( $option );
@@ -41,13 +42,13 @@ foreach ( [ '_transient_nova_', '_transient_timeout_nova_' ] as $prefix ) {
 $wpdb->query( $wpdb->prepare( "DELETE FROM {$wpdb->postmeta} WHERE meta_key LIKE %s", $wpdb->esc_like( '_nova_seo_' ) . '%' ) );
 
 // Tables.
-$tables = [ $wpdb->prefix . 'nova_activity', $wpdb->prefix . 'nova_consent_log' ];
+$tables = [ $wpdb->prefix . 'nova_activity', $wpdb->prefix . 'nova_consent_log', $wpdb->prefix . 'nova_limits' ];
 foreach ( $tables as $table ) {
 	$wpdb->query( "DROP TABLE IF EXISTS `" . esc_sql( $table ) . "`" ); // phpcs:ignore -- fixed internal names.
 }
 
 // Cron hooks.
-foreach ( [ 'nova_activity_purge', 'nova_activity_flush', 'nova_consent_purge', 'nova_backup_check' ] as $hook ) {
+foreach ( [ 'nova_activity_purge', 'nova_activity_flush', 'nova_consent_purge', 'nova_backup_check', 'nova_limits_purge' ] as $hook ) {
 	wp_clear_scheduled_hook( $hook );
 }
 

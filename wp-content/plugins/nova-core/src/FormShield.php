@@ -19,9 +19,13 @@ if ( ! defined( 'ABSPATH' ) ) {
 final class FormShield {
 	private const HONEYPOT_FIELD    = 'nova_hp_url';
 	private const TIMESTAMP_FIELD   = 'nova_ts';
+	private const ELAPSED_FIELD     = 'nova_elapsed';
 	private const MIN_ELAPSED_MS    = 3000;
 	private const MAX_ELAPSED_MS    = 21600000; // 6 hours.
 	private const MAX_FIELD_CHARS   = 5000;
+	private const MAX_PAYLOAD_DEPTH = 3;
+	private const MAX_STRINGS       = 200;
+	private const MAX_TOTAL_CHARS   = 20000;
 	private const MAX_URLS          = 3;
 	private const RATE_LIMIT_MAX    = 5;
 	private const RATE_LIMIT_WINDOW = 600; // 10 minutes.
@@ -47,7 +51,12 @@ final class FormShield {
 			esc_attr( self::TIMESTAMP_FIELD )
 		);
 
-		return $elements . $hp . $ts;
+		$elapsed = sprintf(
+			'<input type="hidden" name="%s" value="">',
+			esc_attr( self::ELAPSED_FIELD )
+		);
+
+		return $elements . $hp . $ts . $elapsed;
 	}
 
 	public function enqueue_script(): void {
@@ -72,34 +81,47 @@ final class FormShield {
 	}
 
 	/**
-	 * Evaluate CF7 submission against honeypot, interaction timing, field length, URL count,
-	 * and per-IP rate limit. Never forces wpcf7_skip_spam_check.
+	 * Evaluate CF7 submission against per-IP rate limit, honeypot, interaction timing,
+	 * payload bounds, field length, and URL count. Never forces wpcf7_skip_spam_check.
 	 */
 	public function check_spam( bool $spam, mixed $submission = null ): bool {
 		if ( $spam ) {
 			return true;
 		}
 
+		// 1. Rate limit first so rejected submissions still consume the per-IP quota.
+		if ( $this->is_rate_limited() ) {
+			$this->log_blocked( 'rate_limited', $submission );
+			return true;
+		}
+
 		$posted = $this->extract_posted_data( $submission );
 
-		// 1. Honeypot must remain empty.
+		// 2. Honeypot must remain empty.
 		$honeypot = $this->read_field( $posted, self::HONEYPOT_FIELD );
 		if ( '' !== trim( $honeypot ) ) {
 			$this->log_blocked( 'honeypot', $submission );
 			return true;
 		}
 
-		// 2. Client timestamp must exist and be a plausible epoch millisecond integer.
-		$ts_raw = trim( $this->read_field( $posted, self::TIMESTAMP_FIELD ) );
-		if ( '' === $ts_raw || 1 !== preg_match( '/^\d{10,16}$/', $ts_raw ) ) {
-			$this->log_blocked( 'missing_or_invalid_ts', $submission );
-			return true;
-		}
-
 		// 3. Elapsed time since first user interaction must be within [3 s, 6 h].
-		$now_ms     = (int) round( microtime( true ) * 1000 );
-		$ts_ms      = (int) $ts_raw;
-		$elapsed_ms = $now_ms - $ts_ms;
+		$elapsed_raw = trim( $this->read_field( $posted, self::ELAPSED_FIELD ) );
+		if ( '' !== $elapsed_raw ) {
+			if ( 1 !== preg_match( '/^\d{1,9}$/', $elapsed_raw ) ) {
+				$this->log_blocked( 'missing_or_invalid_ts', $submission );
+				return true;
+			}
+			$elapsed_ms = (int) $elapsed_raw;
+		} else {
+			// Fallback for pages cached before this change; remove in the next release.
+			$ts_raw = trim( $this->read_field( $posted, self::TIMESTAMP_FIELD ) );
+			if ( '' === $ts_raw || 1 !== preg_match( '/^\d{10,16}$/', $ts_raw ) ) {
+				$this->log_blocked( 'missing_or_invalid_ts', $submission );
+				return true;
+			}
+			$now_ms     = (int) round( microtime( true ) * 1000 );
+			$elapsed_ms = $now_ms - (int) $ts_raw;
+		}
 
 		if ( $elapsed_ms < self::MIN_ELAPSED_MS ) {
 			$this->log_blocked( 'too_fast', $submission );
@@ -111,9 +133,15 @@ final class FormShield {
 			return true;
 		}
 
-		// 4. Reject oversized fields (> 5000 chars) and excessive URLs (> 3 URLs).
+		// 4. Reject oversized payloads, oversized fields (> 5000 chars), and excessive URLs (> 3 URLs).
+		$strings = $this->collect_user_strings( $posted );
+		if ( null === $strings ) {
+			$this->log_blocked( 'payload_too_large', $submission );
+			return true;
+		}
+
 		$url_count = 0;
-		foreach ( $this->collect_user_strings( $posted ) as $value ) {
+		foreach ( $strings as $value ) {
 			$length = function_exists( 'mb_strlen' ) ? mb_strlen( $value, 'UTF-8' ) : strlen( $value );
 			if ( $length > self::MAX_FIELD_CHARS ) {
 				$this->log_blocked( 'field_too_long', $submission );
@@ -128,12 +156,6 @@ final class FormShield {
 
 		if ( $url_count > self::MAX_URLS ) {
 			$this->log_blocked( 'too_many_urls', $submission );
-			return true;
-		}
-
-		// 5. Rate limit: > 5 submissions per 10 minutes from the same IP.
-		if ( $this->is_rate_limited() ) {
-			$this->log_blocked( 'rate_limited', $submission );
 			return true;
 		}
 
@@ -175,12 +197,14 @@ final class FormShield {
 
 	/**
 	 * Flatten user-submitted string values, excluding internal CF7 and shield fields.
+	 * Returns null when the payload exceeds depth, string-count, or total-character bounds.
 	 *
 	 * @param array<string, mixed> $posted
-	 * @return list<string>
+	 * @return list<string>|null
 	 */
-	private function collect_user_strings( array $posted ): array {
-		$strings = [];
+	private function collect_user_strings( array $posted ): ?array {
+		$strings     = [];
+		$total_chars = 0;
 
 		foreach ( $posted as $key => $value ) {
 			$key_str = (string) $key;
@@ -188,11 +212,14 @@ final class FormShield {
 				str_starts_with( $key_str, '_wpcf7' )
 				|| self::HONEYPOT_FIELD === $key_str
 				|| self::TIMESTAMP_FIELD === $key_str
+				|| self::ELAPSED_FIELD === $key_str
 			) {
 				continue;
 			}
 
-			$this->append_strings( $value, $strings );
+			if ( ! $this->append_strings( $value, $strings, $total_chars, 0 ) ) {
+				return null;
+			}
 		}
 
 		return $strings;
@@ -201,17 +228,35 @@ final class FormShield {
 	/**
 	 * @param list<string> $strings
 	 */
-	private function append_strings( mixed $value, array &$strings ): void {
+	private function append_strings( mixed $value, array &$strings, int &$total_chars, int $depth ): bool {
 		if ( is_string( $value ) ) {
+			if ( count( $strings ) >= self::MAX_STRINGS ) {
+				return false;
+			}
+
+			$length       = function_exists( 'mb_strlen' ) ? mb_strlen( $value, 'UTF-8' ) : strlen( $value );
+			$total_chars += $length;
+			if ( $total_chars > self::MAX_TOTAL_CHARS ) {
+				return false;
+			}
+
 			$strings[] = $value;
-			return;
+			return true;
 		}
 
 		if ( is_array( $value ) ) {
+			if ( $depth >= self::MAX_PAYLOAD_DEPTH ) {
+				return false;
+			}
+
 			foreach ( $value as $item ) {
-				$this->append_strings( $item, $strings );
+				if ( ! $this->append_strings( $item, $strings, $total_chars, $depth + 1 ) ) {
+					return false;
+				}
 			}
 		}
+
+		return true;
 	}
 
 	private function is_rate_limited(): bool {

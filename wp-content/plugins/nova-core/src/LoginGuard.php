@@ -19,9 +19,6 @@ final class LoginGuard {
 	public const OPTION_GROUP = 'nova_security_group';
 	public const PAGE_SLUG    = 'nova-security';
 
-	private const LOCKOUT_INDEX_KEY = 'nova_lg_lockouts';
-	private const MAX_INDEX_ENTRIES = 200;
-
 	/**
 	 * @var array<string, mixed>
 	 */
@@ -38,19 +35,38 @@ final class LoginGuard {
 		'twofa_roles'             => [ 'administrator', 'editor' ],
 	];
 
+	/** @var array<string, mixed>|null */
+	private static ?array $settings_cache = null;
+
 	private ?\WP_Error $active_lockout_error = null;
 
 	/** @var list<string> */
 	private array $suspended_auth_filters = [];
 
+	private bool $unavailable_logged = false;
+
 	private bool $in_cap_filter = false;
+
+	/** @var array<int, bool> */
+	private array $twofa_enforce_cache = [];
 
 	public function register(): void {
 		add_filter( 'authenticate', [ $this, 'check_lockout' ], 1, 3 );
 		add_filter( 'authenticate', [ $this, 'enforce_lockout_final' ], PHP_INT_MAX, 3 );
 		add_action( 'wp_login_failed', [ $this, 'on_login_failed' ], 10, 2 );
 		add_action( 'wp_login', [ $this, 'on_login_success' ], 10, 2 );
+		add_action( 'two_factor_user_authenticated', [ $this, 'on_two_factor_authenticated' ], 10, 2 );
 		add_action( 'lostpassword_post', [ $this, 'check_lostpassword_rate' ], 10, 2 );
+
+		add_action( 'update_option_' . self::OPTION_NAME, [ $this, 'clear_settings_cache' ], 10, 0 );
+		add_action( 'add_option_' . self::OPTION_NAME, [ $this, 'clear_settings_cache' ], 10, 0 );
+		add_action( 'delete_option_' . self::OPTION_NAME, [ $this, 'clear_settings_cache' ], 10, 0 );
+		add_action( 'added_user_meta', [ $this, 'clear_user_twofa_cache_from_meta' ], 10, 2 );
+		add_action( 'updated_user_meta', [ $this, 'clear_user_twofa_cache_from_meta' ], 10, 2 );
+		add_action( 'deleted_user_meta', [ $this, 'clear_user_twofa_cache_from_meta' ], 10, 2 );
+		add_action( 'set_user_role', [ $this, 'clear_user_twofa_cache' ], 10, 1 );
+		add_action( 'add_user_role', [ $this, 'clear_user_twofa_cache' ], 10, 1 );
+		add_action( 'remove_user_role', [ $this, 'clear_user_twofa_cache' ], 10, 1 );
 
 		add_action( 'admin_menu', [ $this, 'add_menu_page' ] );
 		add_action( 'admin_init', [ $this, 'register_settings' ] );
@@ -64,23 +80,48 @@ final class LoginGuard {
 	}
 
 	/**
-	 * Block locked-out IPs at priority 1 before password hashing runs.
+	 * Block locked-out IPs (and refuse sign-in if the lock store is unreadable)
+	 * at priority 1 before password hashing runs.
 	 */
 	public function check_lockout( mixed $user, mixed $username = '', mixed $password = '' ): mixed {
 		$this->active_lockout_error = null;
 
-		$ip = Request::ip();
+		$ip      = Request::ip();
+		$ip_hash = Request::ip_hash( $ip );
+		$lockout = RateLimiter::held( 'lg_lock:' . $ip_hash );
+
+		if ( ! RateLimiter::available() ) {
+			$error = new \WP_Error(
+				'nova_unavailable',
+				__( 'Sign-in is temporarily unavailable. Please try again in a few minutes.', 'nova-core' )
+			);
+
+			$this->active_lockout_error = $error;
+			$this->suspend_password_verification();
+
+			if ( $this->is_login_request() && ! headers_sent() ) {
+				status_header( 503 );
+				nocache_headers();
+			}
+
+			if ( ! $this->unavailable_logged ) {
+				$this->unavailable_logged = true;
+				// phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log -- Operational error when lockout store fails.
+				error_log( 'Nova LoginGuard: rate-limit store unavailable; refusing sign-in.' );
+			}
+
+			return $error;
+		}
+
 		if ( $this->is_allowlisted( $ip ) ) {
 			return $user;
 		}
 
-		$ip_hash = Request::ip_hash( $ip );
-		$lockout = get_transient( 'nova_lg_lock_' . $ip_hash );
-		if ( ! is_array( $lockout ) || ! isset( $lockout['until'] ) ) {
+		if ( null === $lockout ) {
 			return $user;
 		}
 
-		$until = (int) $lockout['until'];
+		$until = $lockout['expires'];
 		$now   = time();
 		if ( $until <= $now ) {
 			return $user;
@@ -91,15 +132,7 @@ final class LoginGuard {
 		$error       = new \WP_Error( 'nova_locked', $this->lockout_message( $minutes ) );
 
 		$this->active_lockout_error = $error;
-
-		// Temporarily suspend core password verification for this attempt to avoid wasted hashing.
-		$this->suspended_auth_filters = [];
-		foreach ( [ 'wp_authenticate_username_password', 'wp_authenticate_email_password' ] as $callback ) {
-			if ( false !== has_filter( 'authenticate', $callback ) ) {
-				remove_filter( 'authenticate', $callback, 20 );
-				$this->suspended_auth_filters[] = $callback;
-			}
-		}
+		$this->suspend_password_verification();
 
 		if ( $this->is_login_request() && ! headers_sent() ) {
 			status_header( 429 );
@@ -124,6 +157,19 @@ final class LoginGuard {
 	}
 
 	/**
+	 * Temporarily suspend core password verification for this attempt to avoid wasted hashing.
+	 */
+	private function suspend_password_verification(): void {
+		$this->suspended_auth_filters = [];
+		foreach ( [ 'wp_authenticate_username_password', 'wp_authenticate_email_password' ] as $callback ) {
+			if ( false !== has_filter( 'authenticate', $callback ) ) {
+				remove_filter( 'authenticate', $callback, 20 );
+				$this->suspended_auth_filters[] = $callback;
+			}
+		}
+	}
+
+	/**
 	 * Ensure no downstream authenticate filter overrides an active IP lockout,
 	 * and restore any temporarily suspended core filters for re-entrant calls.
 	 */
@@ -144,7 +190,7 @@ final class LoginGuard {
 	 * Track per-IP failures (with 24h escalation) and account-wide alerting (never locking the account).
 	 */
 	public function on_login_failed( string $username, mixed $error = null ): void {
-		if ( $error instanceof \WP_Error && in_array( 'nova_locked', $error->get_error_codes(), true ) ) {
+		if ( $error instanceof \WP_Error && [] !== array_intersect( [ 'nova_locked', 'nova_unavailable' ], $error->get_error_codes() ) ) {
 			return;
 		}
 
@@ -160,6 +206,9 @@ final class LoginGuard {
 
 		$window_seconds = (int) $settings['window_minutes'] * MINUTE_IN_SECONDS;
 		$failures       = RateLimiter::hit( 'lg_fail:' . $ip_hash, $window_seconds );
+		if ( PHP_INT_MAX === $failures ) {
+			return;
+		}
 
 		do_action(
 			'nova_core_log',
@@ -175,62 +224,82 @@ final class LoginGuard {
 			return;
 		}
 
-		$lock_key = 'nova_lg_lock_' . $ip_hash;
-		$existing = get_transient( $lock_key );
-		if ( is_array( $existing ) && (int) ( $existing['until'] ?? 0 ) > time() ) {
+		$lock_key = 'lg_lock:' . $ip_hash;
+		$existing = RateLimiter::held( $lock_key );
+		if ( ! RateLimiter::available() || ( null !== $existing && $existing['expires'] > time() ) ) {
 			return;
 		}
 
 		$escalation_key = 'lg_esc:' . $ip_hash;
-		$lock_seconds   = RateLimiter::count( $escalation_key ) + 1 >= (int) $settings['max_lockouts_24h']
-			? (int) $settings['long_lockout_hours'] * HOUR_IN_SECONDS
-			: (int) $settings['lockout_minutes'] * MINUTE_IN_SECONDS;
-		if ( ! RateLimiter::once( 'lg-lock:' . $ip_hash, $lock_seconds ) ) {
+		$first          = RateLimiter::once( 'lg-lock:' . $ip_hash, 30 );
+		$lockout_count  = $first ? RateLimiter::hit( $escalation_key, DAY_IN_SECONDS ) : max( 1, RateLimiter::count( $escalation_key ) );
+		if ( PHP_INT_MAX === $lockout_count || ! RateLimiter::available() ) {
 			return;
 		}
 
-		$lockout_count = RateLimiter::hit( $escalation_key, DAY_IN_SECONDS );
+		$lock_seconds = $lockout_count >= (int) $settings['max_lockouts_24h']
+			? (int) $settings['long_lockout_hours'] * HOUR_IN_SECONDS
+			: (int) $settings['lockout_minutes'] * MINUTE_IN_SECONDS;
+
+		RateLimiter::hold( $lock_key, $lock_seconds, $lockout_count );
 		RateLimiter::reset( 'lg_fail:' . $ip_hash );
-		$entry = [
-			'hash'  => $ip_hash,
-			'until' => time() + $lock_seconds,
-			'count' => $lockout_count,
-		];
 
-		set_transient( $lock_key, $entry, $lock_seconds );
-		$this->add_to_lockout_index( $entry );
-
-		do_action(
-			'nova_core_log',
-			'login_lockout',
-			[
-				'ip_hash'       => $ip_hash,
-				'duration'      => $lock_seconds,
-				'lockout_count' => $lockout_count,
-			],
-			'warning'
-		);
+		if ( $first ) {
+			do_action(
+				'nova_core_log',
+				'login_lockout',
+				[
+					'ip_hash'       => $ip_hash,
+					'duration'      => $lock_seconds,
+					'lockout_count' => $lockout_count,
+				],
+				'warning'
+			);
+		}
 	}
 
 	/**
-	 * Clear per-IP failure counter on successful login and emit audit event.
+	 * Emit audit event on successful sign-in when 2FA is not pending.
 	 */
 	public function on_login_success( string $user_login, \WP_User $user ): void {
-		$ip_hash = Request::ip_hash();
-		RateLimiter::reset( 'lg_fail:' . $ip_hash );
+		if ( class_exists( 'Two_Factor_Core' ) && \Two_Factor_Core::is_user_using_two_factor( $user->ID ) ) {
+			return;
+		}
 
-		$roles = array_values( (array) $user->roles );
-		$role  = isset( $roles[0] ) && is_string( $roles[0] ) ? $roles[0] : 'none';
+		$this->log_login_success( $user );
+	}
+
+	/**
+	 * Emit audit event after the Two Factor plugin completes the second step.
+	 */
+	public function on_two_factor_authenticated( mixed $user, mixed $provider = null ): void {
+		if ( ! $user instanceof \WP_User ) {
+			return;
+		}
+
+		$this->log_login_success( $user, [ 'two_factor' => true ] );
+	}
+
+	/**
+	 * @param array<string, mixed> $extra
+	 */
+	private function log_login_success( \WP_User $user, array $extra = [] ): void {
+		$ip_hash = Request::ip_hash();
+		$roles   = array_values( (array) $user->roles );
+		$role    = isset( $roles[0] ) && is_string( $roles[0] ) ? $roles[0] : 'none';
 
 		do_action(
 			'nova_core_log',
 			'login_success',
-			[
-				'user_id' => $user->ID,
-				'system'  => true,
-				'role'    => $role,
-				'ip_hash' => $ip_hash,
-			],
+			array_merge(
+				[
+					'user_id' => $user->ID,
+					'system'  => true,
+					'role'    => $role,
+					'ip_hash' => $ip_hash,
+				],
+				$extra
+			),
 			'info'
 		);
 	}
@@ -622,7 +691,7 @@ final class LoginGuard {
 
 	public function render_twofa_roles_field(): void {
 		$settings       = self::get_settings();
-		$selected_roles = is_array( $settings['twofa_roles'] ) ? $settings['twofa_roles'] : [];
+		$selected_roles = is_array( $settings['twofa_roles'] ) ? $settings['twofa_roles'] : self::DEFAULTS['twofa_roles'];
 		$wp_roles       = wp_roles();
 		$role_names     = $wp_roles->get_names();
 
@@ -678,13 +747,12 @@ final class LoginGuard {
 		check_admin_referer( 'nova_lg_unlock_' . $hash );
 
 		if ( 1 === preg_match( '/^[a-f0-9]{32}$/', $hash ) ) {
-			delete_transient( 'nova_lg_lock_' . $hash );
+			RateLimiter::reset( 'lg_lock:' . $hash );
 			RateLimiter::reset( 'lg_fail:' . $hash );
 			RateLimiter::reset( 'lg_esc:' . $hash );
 			RateLimiter::reset( 'once:lg-lock:' . $hash );
 			RateLimiter::reset( 'lg_rp:' . $hash );
 			RateLimiter::reset( 'lg_blocked:' . $hash );
-			$this->remove_from_lockout_index( $hash );
 
 			do_action(
 				'nova_core_log',
@@ -719,7 +787,7 @@ final class LoginGuard {
 		if ( is_array( $allowlist_lines ) ) {
 			foreach ( $allowlist_lines as $line ) {
 				$entry = trim( $line );
-				if ( '' !== $entry && self::is_valid_ip_or_cidr( $entry ) ) {
+				if ( '' !== $entry && Request::is_valid_range( $entry ) ) {
 					$clean_allowlist[] = $entry;
 				}
 			}
@@ -770,12 +838,34 @@ final class LoginGuard {
 	 * @return array<string, mixed>
 	 */
 	public static function get_settings(): array {
-		$stored = get_option( self::OPTION_NAME, [] );
-		if ( ! is_array( $stored ) ) {
-			return self::DEFAULTS;
+		if ( null !== self::$settings_cache ) {
+			return self::$settings_cache;
 		}
 
-		return array_merge( self::DEFAULTS, $stored );
+		$stored = get_option( self::OPTION_NAME, [] );
+		if ( ! is_array( $stored ) ) {
+			self::$settings_cache = self::DEFAULTS;
+			return self::$settings_cache;
+		}
+
+		self::$settings_cache = array_merge( self::DEFAULTS, $stored );
+
+		return self::$settings_cache;
+	}
+
+	public function clear_settings_cache(): void {
+		self::$settings_cache      = null;
+		$this->twofa_enforce_cache = [];
+	}
+
+	public function clear_user_twofa_cache( mixed $user_id ): void {
+		if ( is_numeric( $user_id ) ) {
+			unset( $this->twofa_enforce_cache[ (int) $user_id ] );
+		}
+	}
+
+	public function clear_user_twofa_cache_from_meta( mixed $meta_id, mixed $user_id ): void {
+		$this->clear_user_twofa_cache( $user_id );
 	}
 
 	private function render_lockouts_table(): void {
@@ -874,8 +964,11 @@ final class LoginGuard {
 
 		$user_hash = substr( hash_hmac( 'sha256', $normalized, wp_salt( 'nonce' ) ), 0, 32 );
 		$count     = RateLimiter::hit( 'lg_acct:' . $user_hash, HOUR_IN_SECONDS );
-		$threshold = (int) $settings['account_alert_threshold'];
+		if ( PHP_INT_MAX === $count ) {
+			return;
+		}
 
+		$threshold = (int) $settings['account_alert_threshold'];
 		if ( $count < $threshold ) {
 			return;
 		}
@@ -894,8 +987,21 @@ final class LoginGuard {
 			'warning'
 		);
 
+		$identifier = trim( $username );
+		$account    = get_user_by( 'login', $identifier );
+		if ( ! $account instanceof \WP_User && str_contains( $identifier, '@' ) ) {
+			$account = get_user_by( 'email', $identifier );
+		}
+		if ( ! $account instanceof \WP_User ) {
+			return;
+		}
+
 		$admin_email = sanitize_email( (string) get_option( 'admin_email', '' ) );
 		if ( '' === $admin_email || ! is_email( $admin_email ) ) {
+			return;
+		}
+
+		if ( RateLimiter::hit( 'lg_acct_alert_all', HOUR_IN_SECONDS ) > 3 ) {
 			return;
 		}
 
@@ -914,101 +1020,26 @@ final class LoginGuard {
 	}
 
 	/**
-	 * @param array{hash: string, until: int, count: int} $entry
-	 */
-	private function add_to_lockout_index( array $entry ): void {
-		$index = $this->get_active_lockouts();
-		$map   = [];
-		foreach ( $index as $existing ) {
-			$map[ $existing['hash'] ] = $existing;
-		}
-		$map[ $entry['hash'] ] = $entry;
-
-		// Keep most recent expirations bounded.
-		uasort(
-			$map,
-			static fn ( array $a, array $b ): int => $b['until'] <=> $a['until']
-		);
-		$map = array_slice( $map, 0, self::MAX_INDEX_ENTRIES, true );
-
-		$max_ttl = DAY_IN_SECONDS;
-		$now     = time();
-		foreach ( $map as $item ) {
-			$ttl = $item['until'] - $now;
-			if ( $ttl > $max_ttl ) {
-				$max_ttl = $ttl;
-			}
-		}
-
-		set_transient( self::LOCKOUT_INDEX_KEY, array_values( $map ), $max_ttl );
-	}
-
-	private function remove_from_lockout_index( string $ip_hash ): void {
-		$raw = get_transient( self::LOCKOUT_INDEX_KEY );
-		if ( ! is_array( $raw ) ) {
-			return;
-		}
-
-		$now       = time();
-		$remaining = [];
-		foreach ( $raw as $item ) {
-			if ( ! is_array( $item ) || ! isset( $item['hash'], $item['until'], $item['count'] ) ) {
-				continue;
-			}
-			if ( (string) $item['hash'] === $ip_hash || (int) $item['until'] <= $now ) {
-				continue;
-			}
-			$remaining[] = [
-				'hash'  => (string) $item['hash'],
-				'until' => (int) $item['until'],
-				'count' => (int) $item['count'],
-			];
-		}
-
-		if ( [] === $remaining ) {
-			delete_transient( self::LOCKOUT_INDEX_KEY );
-		} else {
-			set_transient( self::LOCKOUT_INDEX_KEY, $remaining, DAY_IN_SECONDS );
-		}
-	}
-
-	/**
 	 * @return list<array{hash: string, until: int, count: int}>
 	 */
 	public function get_active_lockouts(): array {
-		$raw = get_transient( self::LOCKOUT_INDEX_KEY );
-		if ( ! is_array( $raw ) ) {
-			return [];
-		}
-
-		$now    = time();
+		$prefix = 'lg_lock:';
+		$rows   = RateLimiter::active( $prefix, 200 );
 		$active = [];
-		$pruned = false;
 
-		foreach ( $raw as $item ) {
-			if ( ! is_array( $item ) || ! isset( $item['hash'], $item['until'], $item['count'] ) ) {
-				$pruned = true;
+		foreach ( $rows as $row ) {
+			if ( ! str_starts_with( $row['key'], $prefix ) ) {
 				continue;
 			}
-			$hash  = (string) $item['hash'];
-			$until = (int) $item['until'];
-			if ( $until <= $now || false === get_transient( 'nova_lg_lock_' . $hash ) ) {
-				$pruned = true;
+			$hash = substr( $row['key'], strlen( $prefix ) );
+			if ( 1 !== preg_match( '/^[a-f0-9]{32}$/', $hash ) ) {
 				continue;
 			}
 			$active[] = [
 				'hash'  => $hash,
-				'until' => $until,
-				'count' => (int) $item['count'],
+				'until' => $row['expires'],
+				'count' => $row['n'],
 			];
-		}
-
-		if ( $pruned ) {
-			if ( [] === $active ) {
-				delete_transient( self::LOCKOUT_INDEX_KEY );
-			} else {
-				set_transient( self::LOCKOUT_INDEX_KEY, $active, DAY_IN_SECONDS );
-			}
 		}
 
 		return $active;
@@ -1028,7 +1059,23 @@ final class LoginGuard {
 	}
 
 	private function is_twofa_plugin_missing_while_enforced(): bool {
-		return $this->is_twofa_enforcement_active() && ! class_exists( 'Two_Factor_Core' );
+		return ! class_exists( 'Two_Factor_Core' ) && $this->is_twofa_enforcement_active();
+	}
+
+	private function log_twofa_plugin_missing_once(): void {
+		if ( ! RateLimiter::once( 'lg_2fa_missing', DAY_IN_SECONDS ) ) {
+			return;
+		}
+
+		do_action(
+			'nova_core_log',
+			'twofa_plugin_missing',
+			[
+				'system'  => true,
+				'summary' => '2FA enforcement is active, but the Two Factor plugin is inactive.',
+			],
+			'critical'
+		);
 	}
 
 	private function should_enforce_two_factor( int $user_id ): bool {
@@ -1048,18 +1095,41 @@ final class LoginGuard {
 	 * Recursion-safe check: inspects $user->roles directly without calling user_can() or current_user_can().
 	 */
 	private function should_enforce_two_factor_for_user( \WP_User $user ): bool {
+		if ( $user->ID <= 0 ) {
+			return false;
+		}
+
+		$can_cache = did_action( 'plugins_loaded' ) > 0;
+		if ( $can_cache && array_key_exists( $user->ID, $this->twofa_enforce_cache ) ) {
+			return $this->twofa_enforce_cache[ $user->ID ];
+		}
+
+		$enforce = $this->compute_two_factor_enforcement_for_user( $user );
+		if ( $can_cache ) {
+			$this->twofa_enforce_cache[ $user->ID ] = $enforce;
+		}
+
+		return $enforce;
+	}
+
+	private function compute_two_factor_enforcement_for_user( \WP_User $user ): bool {
 		if (
-			$user->ID <= 0
-			|| ( defined( 'WP_CLI' ) && WP_CLI )
+			( defined( 'WP_CLI' ) && WP_CLI )
 			|| wp_doing_cron()
-			|| ! class_exists( 'Two_Factor_Core' )
 			|| ! $this->is_twofa_enforcement_active()
 		) {
 			return false;
 		}
 
+		if ( ! class_exists( 'Two_Factor_Core' ) ) {
+			if ( did_action( 'plugins_loaded' ) > 0 ) {
+				$this->log_twofa_plugin_missing_once();
+			}
+			return false;
+		}
+
 		$settings       = self::get_settings();
-		$required_roles = is_array( $settings['twofa_roles'] ) ? $settings['twofa_roles'] : [];
+		$required_roles = is_array( $settings['twofa_roles'] ) ? $settings['twofa_roles'] : self::DEFAULTS['twofa_roles'];
 		if ( [] === $required_roles ) {
 			return false;
 		}
@@ -1107,68 +1177,12 @@ final class LoginGuard {
 
 		foreach ( $lines as $line ) {
 			$range = trim( $line );
-			if ( '' !== $range && self::ip_in_range( $ip, $range ) ) {
+			if ( '' !== $range && Request::ip_in_range( $ip, $range ) ) {
 				return true;
 			}
 		}
 
 		return false;
-	}
-
-	private static function is_valid_ip_or_cidr( string $entry ): bool {
-		if ( ! str_contains( $entry, '/' ) ) {
-			return false !== filter_var( $entry, FILTER_VALIDATE_IP );
-		}
-
-		[ $subnet, $bits_raw ] = explode( '/', $entry, 2 );
-		if ( false === filter_var( $subnet, FILTER_VALIDATE_IP ) || 1 !== preg_match( '/^\d{1,3}$/', $bits_raw ) ) {
-			return false;
-		}
-
-		$bin = inet_pton( $subnet );
-		if ( false === $bin ) {
-			return false;
-		}
-
-		$bits = (int) $bits_raw;
-		return $bits >= 0 && $bits <= ( strlen( $bin ) * 8 );
-	}
-
-	private static function ip_in_range( string $ip, string $range ): bool {
-		if ( ! str_contains( $range, '/' ) ) {
-			return $ip === $range;
-		}
-
-		[ $subnet, $bits_raw ] = explode( '/', $range, 2 );
-		if ( false === filter_var( $ip, FILTER_VALIDATE_IP ) || false === filter_var( $subnet, FILTER_VALIDATE_IP ) ) {
-			return false;
-		}
-
-		$ip_bin     = inet_pton( $ip );
-		$subnet_bin = inet_pton( $subnet );
-		if ( false === $ip_bin || false === $subnet_bin || strlen( $ip_bin ) !== strlen( $subnet_bin ) ) {
-			return false;
-		}
-
-		$bits     = (int) $bits_raw;
-		$max_bits = strlen( $ip_bin ) * 8;
-		if ( $bits < 0 || $bits > $max_bits ) {
-			return false;
-		}
-
-		$bytes = intdiv( $bits, 8 );
-		$rest  = $bits % 8;
-
-		if ( $bytes > 0 && strncmp( $ip_bin, $subnet_bin, $bytes ) !== 0 ) {
-			return false;
-		}
-		if ( 0 === $rest ) {
-			return true;
-		}
-
-		$mask = chr( ( 0xFF << ( 8 - $rest ) ) & 0xFF );
-
-		return ( $ip_bin[ $bytes ] & $mask ) === ( $subnet_bin[ $bytes ] & $mask );
 	}
 
 	private function is_login_request(): bool {

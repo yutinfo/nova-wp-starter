@@ -48,6 +48,11 @@ final class Store {
 ) {$charset};";
 
 		dbDelta( $sql );
+		if ( $table !== $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $wpdb->esc_like( $table ) ) ) ) {
+			error_log( 'Nova Core could not install table ' . $table );
+			return;
+		}
+
 		update_option( self::DB_VERSION_OPT, self::DB_VERSION, false );
 	}
 
@@ -150,6 +155,36 @@ final class Store {
 		$args[]               = max( 0, $offset );
 		$sql                  = "SELECT * FROM {$table}{$where} ORDER BY created_at DESC, id DESC LIMIT %d OFFSET %d";
 		$rows                 = $wpdb->get_results( $wpdb->prepare( $sql, ...$args ), ARRAY_A );
+
+		return is_array( $rows ) ? array_values( $rows ) : [];
+	}
+
+	public static function max_id(): int {
+		global $wpdb;
+
+		$table = self::table();
+		return (int) $wpdb->get_var( "SELECT MAX(id) FROM {$table}" ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- no input.
+	}
+
+	/**
+	 * @param array<string, string> $filters
+	 * @return list<array<string, mixed>>
+	 */
+	public static function query_export_batch( array $filters, int $start_id, ?int $last_seen, int $limit ): array {
+		global $wpdb;
+
+		$table = self::table();
+		[ $where, $args ] = self::where( $filters );
+		$where .= '' === $where ? ' WHERE id <= %d' : ' AND id <= %d';
+		$args[] = $start_id;
+		if ( null !== $last_seen ) {
+			$where .= ' AND id < %d';
+			$args[] = $last_seen;
+		}
+		$args[] = max( 1, $limit );
+
+		$sql  = "SELECT * FROM {$table}{$where} ORDER BY id DESC LIMIT %d";
+		$rows = $wpdb->get_results( $wpdb->prepare( $sql, ...$args ), ARRAY_A );
 
 		return is_array( $rows ) ? array_values( $rows ) : [];
 	}

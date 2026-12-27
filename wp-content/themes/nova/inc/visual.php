@@ -98,7 +98,8 @@ add_filter('render_block', static function (string $content, array $block): stri
     }
 
     $name = $block['blockName'] ?? '';
-    $classes = preg_split('/\s+/', trim($block['attrs']['className'] ?? '')) ?: [];
+    $class_name = $block['attrs']['className'] ?? '';
+    $classes = preg_split('/\s+/', trim(is_string($class_name) ? $class_name : '')) ?: [];
 
     if ($name === 'core/group' && in_array('nova-hero', $classes, true)) {
         static $transit;
@@ -160,7 +161,8 @@ add_filter('render_block_core/post-featured-image', static function (
         return $content;
     }
 
-    $classes = preg_split('/\s+/', trim($block['attrs']['className'] ?? '')) ?: [];
+    $class_name = $block['attrs']['className'] ?? '';
+    $classes = preg_split('/\s+/', trim(is_string($class_name) ? $class_name : '')) ?: [];
     $post_id = (int) ($instance->context['postId'] ?? 0);
     $eligible = in_array('nova-transition-single', $classes, true)
         ? is_single() && $post_id === get_queried_object_id()
