@@ -207,11 +207,28 @@ final class Admin {
 		wp_set_script_translations( 'nova-seo-panel', 'nova-core' );
 	}
 
-	public function purge_option( string $option ): void {
+	public function purge_option( string $option, mixed $old = null, mixed $new = null ): void {
 		if ( in_array( $option, [ self::OPTION, 'blog_public' ], true )
-			|| str_starts_with( $option, 'theme_mods_' ) ) {
+			|| ( str_starts_with( $option, 'theme_mods_' ) && ! self::same_theme_mods( $old, $new ) ) ) {
 			do_action( 'nova_page_cache_purge' );
 		}
+	}
+
+	public function purge_added_option( string $option, mixed $value = null ): void {
+		$this->purge_option( $option, [], $value );
+	}
+
+	/**
+	 * WordPress saves the result of a lookup in the theme mods while it renders a page
+	 * (`custom_css_post_id`, in wp_get_custom_css_post()). That write changes no output: purging on it
+	 * threw away the first page rendered on a new site, together with every other cached page.
+	 */
+	private static function same_theme_mods( mixed $old, mixed $new ): bool {
+		if ( ! is_array( $old ) || ! is_array( $new ) ) {
+			return false;
+		}
+		unset( $old['custom_css_post_id'], $new['custom_css_post_id'] );
+		return $old === $new;
 	}
 
 	public function purge_meta( int|array $meta_id, int $post_id, string $key ): void {

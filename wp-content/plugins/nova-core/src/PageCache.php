@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 namespace Nova\Core;
 
+use Nova\Core\PageCache\RedisOutage;
 use Nova\Core\PageCache\RedisStore;
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -14,7 +15,7 @@ final class PageCache {
 	private const PURGE_ACTION = 'nova_page_cache_purge';
 	private const POST_TYPES = [
 		'wp_template', 'wp_template_part', 'wp_global_styles', 'wp_navigation', 'wp_block',
-		'wpcf7_contact_form', 'nova_testimonial', 'polylang_mo',
+		'wpcf7_contact_form', 'nova_testimonial', 'polylang_mo', 'custom_css',
 	];
 	private const OPTIONS = [
 		'blogname', 'blogdescription', 'show_on_front', 'page_on_front', 'page_for_posts',
@@ -53,6 +54,11 @@ final class PageCache {
 		add_action( 'admin_post_' . self::PURGE_ACTION, [ $this, 'handle_purge' ] );
 
 		if ( defined( 'WP_CLI' ) && WP_CLI ) {
+			// WP-CLI does not load advanced-cache.php, where a web request does this.
+			self::load_store();
+			if ( RedisOutage::recover() ) {
+				wp_cache_flush_runtime();
+			}
 			\WP_CLI::add_command( 'nova cache purge', [ $this, 'cli_purge' ] );
 			\WP_CLI::add_command( 'nova cache status', [ $this, 'cli_status' ] );
 			\WP_CLI::add_command( 'nova cache install', [ $this, 'cli_install' ], [ 'synopsis' => '[--force]' ] );
@@ -152,6 +158,7 @@ final class PageCache {
 			<?php endif; ?>
 			<p><?php echo esc_html( self::drop_in_status() ); ?></p>
 			<p><?php echo esc_html( $status ? __( 'Redis connected.', 'nova-core' ) : __( 'Redis unavailable.', 'nova-core' ) ); ?></p>
+			<p><?php echo esc_html( function_exists( 'brotli_compress' ) ? __( 'Brotli available.', 'nova-core' ) : __( 'Brotli unavailable.', 'nova-core' ) ); ?></p>
 			<?php if ( $status ) : ?>
 				<ul>
 					<li><?php echo esc_html( sprintf( __( 'Generation %s', 'nova-core' ), number_format_i18n( $status['generation'] ) ) ); ?></li>

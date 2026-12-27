@@ -20,8 +20,8 @@ final class Seo {
 		add_action( 'admin_init', [ $admin, 'register_settings' ] );
 		add_action( 'admin_enqueue_scripts', [ $admin, 'enqueue_settings' ] );
 		add_action( 'enqueue_block_editor_assets', [ $admin, 'enqueue_editor' ] );
-		add_action( 'added_option', [ $admin, 'purge_option' ] );
-		add_action( 'updated_option', [ $admin, 'purge_option' ] );
+		add_action( 'added_option', [ $admin, 'purge_added_option' ], 10, 2 );
+		add_action( 'updated_option', [ $admin, 'purge_option' ], 10, 3 );
 		add_action( 'deleted_option', [ $admin, 'purge_option' ] );
 		foreach ( [ 'added_post_meta', 'updated_post_meta', 'deleted_post_meta' ] as $hook ) {
 			add_action( $hook, [ $admin, 'purge_meta' ], 10, 3 );
