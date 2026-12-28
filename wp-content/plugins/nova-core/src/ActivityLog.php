@@ -75,7 +75,8 @@ final class ActivityLog {
 
 		add_action( 'wp_login', [ $this, 'on_login' ], 10, 2 );
 		add_action( 'wp_logout', [ $this, 'on_logout' ] );
-		add_action( 'wp_login_failed', [ $this, 'on_login_failed' ] );
+		// Record the account hash before LoginGuard reports the same event.
+		add_action( 'wp_login_failed', [ $this, 'on_login_failed' ], 9 );
 		add_action( 'user_register', [ $this, 'on_user_register' ] );
 		add_action( 'delete_user', [ $this, 'on_delete_user' ] );
 		add_action( 'set_user_role', [ $this, 'on_set_user_role' ], 10, 3 );
@@ -125,7 +126,7 @@ final class ActivityLog {
 		$actor_id    = get_current_user_id();
 		$user_id     = isset( $context['user_id'] ) ? absint( $context['user_id'] ) : $actor_id;
 		$is_public   = 0 === $actor_id && true !== ( $context['system'] ?? false );
-		$key         = (string) ( $context['key'] ?? $context['directive'] ?? $context['username'] ?? $context['reason'] ?? '' );
+		$key         = (string) ( $context['key'] ?? $context['directive'] ?? $context['username_hash'] ?? $context['username'] ?? $context['reason'] ?? '' );
 		unset( $context['summary'], $context['object_type'], $context['object_id'], $context['user_id'] );
 
 		if ( '' === trim( $summary ) ) {
@@ -346,17 +347,14 @@ final class ActivityLog {
 		);
 	}
 
-	/**
-	 * @param string $username
-	 */
-	public function on_login_failed( $username ): void {
-		$name = mb_substr( sanitize_user( (string) $username, true ), 0, 60 );
+	public function on_login_failed( mixed $username ): void {
+		$username_hash = substr( hash_hmac( 'sha256', strtolower( trim( (string) $username ) ), wp_salt( 'nonce' ) ), 0, 32 );
 		$this->log(
 			'login_failed',
 			[
-				'user_id'  => 0,
-				'summary'  => 'Failed login for "' . $name . '"',
-				'username' => $name,
+				'user_id'       => 0,
+				'summary'       => 'Failed sign-in',
+				'username_hash' => $username_hash,
 			],
 			'warning'
 		);
@@ -646,7 +644,8 @@ final class ActivityLog {
 		check_admin_referer( 'nova_activity_export' );
 
 		Store::maybe_install();
-		$filters = $this->filters_from_request();
+		$filters  = $this->filters_from_request();
+		$start_id = Store::max_id();
 
 		nocache_headers();
 		header( 'Content-Type: text/csv; charset=utf-8' );
@@ -658,9 +657,10 @@ final class ActivityLog {
 		}
 		fputcsv( $out, [ 'id', 'created_at_utc', 'user_id', 'ip_hash', 'event', 'level', 'object_type', 'object_id', 'summary', 'context' ], ',', '"', '' );
 
-		$offset = 0;
+		$last_seen = null;
+		$batch     = 1000;
 		do {
-			$rows = Store::query( $filters, 1000, $offset );
+			$rows = Store::query_export_batch( $filters, $start_id, $last_seen, $batch );
 			foreach ( $rows as $row ) {
 				fputcsv(
 					$out,
@@ -680,9 +680,9 @@ final class ActivityLog {
 					'"',
 					''
 				);
+				$last_seen = (int) $row['id'];
 			}
-			$offset += 1000;
-		} while ( 1000 === count( $rows ) );
+		} while ( $batch === count( $rows ) );
 
 		fclose( $out );
 		exit;

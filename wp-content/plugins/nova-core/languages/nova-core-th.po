@@ -1330,3 +1330,106 @@ msgstr "ข้อมูลสำรองยังไม่ได้ทดสอ
 #: src/Backups.php
 msgid "Set BACKUP_VERIFY=1 so every backup is restored into a throwaway database before it counts."
 msgstr "ตั้งค่า BACKUP_VERIFY=1 เพื่อให้ทุกชุดสำรองถูกทดสอบกู้คืนลงฐานข้อมูลชั่วคราวก่อนนับว่าสำเร็จ"
+
+#: src/Admin/Overview.php
+msgctxt "environment name"
+msgid "Local"
+msgstr "เครื่องทดสอบ (Local)"
+
+#: src/Admin/Overview.php
+msgctxt "environment name"
+msgid "Development"
+msgstr "เว็บพัฒนา (Development)"
+
+#: src/Admin/Overview.php
+msgctxt "environment name"
+msgid "Staging"
+msgstr "เว็บทดสอบ (Staging)"
+
+#: src/Admin/Overview.php
+msgctxt "environment name"
+msgid "Production"
+msgstr "เว็บจริง (Production)"
+
+#: src/Admin/Overview.php
+msgid "Site status"
+msgstr "สถานะเว็บไซต์"
+
+#: src/Admin/Skin.php
+msgctxt "admin toolbar environment"
+msgid "LOCAL"
+msgstr "LOCAL"
+
+#: src/Admin/Skin.php
+msgctxt "admin toolbar environment"
+msgid "DEVELOPMENT"
+msgstr "DEV"
+
+#: src/Admin/Skin.php
+msgctxt "admin toolbar environment"
+msgid "STAGING"
+msgstr "STAGING"
+
+#: src/Admin/Skin.php
+msgctxt "environment type in a sentence"
+msgid "local"
+msgstr "ทดสอบในเครื่อง"
+
+#: src/Admin/Skin.php
+msgctxt "environment type in a sentence"
+msgid "development"
+msgstr "พัฒนา"
+
+#: src/Admin/Skin.php
+msgctxt "environment type in a sentence"
+msgid "staging"
+msgstr "ทดสอบ (staging)"
+
+#: src/Admin/Skin.php
+#, php-format
+msgid "This is the %s site, not the live one."
+msgstr "นี่คือเว็บ%s ไม่ใช่เว็บจริง"
+
+#: src/Admin/Skin.php
+msgid "Quick actions"
+msgstr "ทางลัด"
+
+#: src/Admin/Skin.php
+msgid "New post"
+msgstr "เขียนเรื่องใหม่"
+
+#: src/Admin/Skin.php
+msgid "New page"
+msgstr "เพิ่มหน้าใหม่"
+
+#: src/Admin/Skin.php
+msgid "New project"
+msgstr "เพิ่มผลงาน"
+
+#: src/Admin/Skin.php
+msgid "New service"
+msgstr "เพิ่มบริการ"
+
+#: src/Admin/Skin.php
+msgid "Media library"
+msgstr "คลังสื่อ"
+
+#: src/Admin/Skin.php
+msgid "View site"
+msgstr "ดูหน้าเว็บ"
+
+#: src/Admin/Skin.php
+msgid "%1$s · %2$s"
+msgstr "%1$s · %2$s"
+
+#: src/LoginGuard.php
+msgid "Sign-in is temporarily unavailable. Please try again in a few minutes."
+msgstr "ระบบเข้าสู่ระบบใช้งานไม่ได้ชั่วคราว โปรดลองใหม่ในอีกไม่กี่นาที"
+
+#: src/PageCache.php
+msgid "Brotli available."
+msgstr "ใช้ Brotli ได้"
+
+#: src/PageCache.php
+msgid "Brotli unavailable."
+msgstr "ใช้ Brotli ไม่ได้"

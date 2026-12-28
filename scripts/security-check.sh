@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # Black-box security + cache checks against a running Nova site.
-#   bash scripts/security-check.sh [base-url]     (default http://localhost:8080)
+#   bash scripts/security-check.sh [base-url]     (default http://localhost:8080, or BASE=... in the environment)
 # Run from the repo root on the host (needs curl + docker compose). Exit code = number of failures.
 set -u
-BASE="${1:-http://localhost:8080}"
+BASE="${1:-${BASE:-http://localhost:8080}}"
 HOST="$(printf '%s' "$BASE" | sed -E 's#^https?://##; s#/.*##')"
 PASS=0; FAIL=0; WARN=0
 ok()   { PASS=$((PASS+1)); printf '  \033[32mPASS\033[0m %s\n' "$1"; }
@@ -15,6 +15,17 @@ expect_code() { # path allowed-codes(regex) label
   if [[ "$c" =~ ^($2)$ ]]; then ok "$3 ($1 -> $c)"; else bad "$3 ($1 -> $c, want $2)"; fi
 }
 wpcli() { MSYS_NO_PATHCONV=1 docker compose run --rm -T wpcli "$@" 2>/dev/null | tr -d '\r'; }
+
+# The HTTP checks go to $BASE, the container checks to the compose project of this shell. They must
+# be the same site, or the results look plausible and mean nothing. CHECK_ANY_URL=1 skips this.
+if [[ "${CHECK_ANY_URL:-0}" != 1 ]]; then
+  site_url="$(wpcli wp option get home | tail -n 1)"
+  if [[ "${site_url%/}" != "${BASE%/}" ]]; then
+    printf 'The compose project of this shell serves "%s", not %s.\nRun: bash scripts/security-check.sh %s\n' \
+      "$site_url" "$BASE" "${site_url:-<site-url>}" >&2
+    exit 99
+  fi
+fi
 
 echo "== Sensitive files"
 for p in /wp-config.php /readme.html /license.txt /xmlrpc.php /.env /.git/config /.htaccess \
@@ -109,13 +120,71 @@ fi
 MSYS_NO_PATHCONV=1 docker compose exec -T wordpress sh -c 'test ! -e /backups && ! touch /var/lib/nova-backup/.w 2>/dev/null' \
   && ok "web container cannot see backups or write backup status" || bad "web container can reach backups or write backup status"
 
+echo "== Request limits and capacity"
+big() { head -c 2097152 /dev/zero | curl -s -o /dev/null -w '%{http_code}' --max-time 60 -X POST --data-binary @- "$BASE$1"; }
+# PHP still runs for a refused body (with an empty form), so the sign-in page counts it as one failed attempt.
+for p in / /wp-login.php /wp-comments-post.php; do
+  c="$(big "$p")"; [[ "$c" == 413 ]] && ok "2 MB anonymous POST refused ($p -> 413)" || bad "2 MB anonymous POST accepted ($p -> $c, want 413)"
+done
+c="$(big /wp-json/nova/v1/csp-report)"; [[ "$c" != 413 ]] && ok "REST API still accepts a 2 MB body ($c)" || bad "REST API refuses a 2 MB body (contact-form attachments would fail)"
+for s in wordpress db redis; do
+  id="$(docker compose ps -q "$s" 2>/dev/null | head -1)"
+  mem="$([[ -n "$id" ]] && docker inspect -f '{{.HostConfig.Memory}}' "$id" 2>/dev/null || echo 0)"
+  [[ "${mem:-0}" -gt 0 ]] && ok "$s has a memory limit ($((mem / 1048576)) MB)" || warn "$s has no memory limit"
+done
+[[ -n "$(docker compose ps -q --status running cron 2>/dev/null)" ]] && ok "cron container running (scheduled tasks)" || bad "cron container not running: scheduled tasks will not run (docker compose up -d cron)"
+[[ "$(wpcli wp eval 'echo defined("DISABLE_WP_CRON") && DISABLE_WP_CRON ? 1 : 0;')" == 1 ]] && ok "visitors do not trigger WP-Cron" || warn "DISABLE_WP_CRON is not set"
+
+# Stops, then freezes Redis for a few seconds, so it only runs on request:  CHECK_REDIS_DOWN=1 bash scripts/security-check.sh
+if [[ "${CHECK_REDIS_DOWN:-0}" == 1 ]]; then
+  echo "== Redis outage (stops Redis for a few seconds)"
+  docker compose stop redis >/dev/null 2>&1
+  # Visitors keep getting pages (rendered every time); everything that can write waits with a 503.
+  r="$(curl -s -o /dev/null -w '%{http_code} %{time_total}' --max-time 30 "$BASE/")"
+  secs="${r##* }"
+  [[ "${r%% *}" == 200 && "${secs%%.*}" -lt 3 ]] && ok "public page is served without Redis (/ -> $r s)" || bad "public page fails or stalls without Redis (/ -> $r s)"
+  for p in /wp-login.php /wp-admin/admin-ajax.php; do
+    h="$(curl -s -D - -o /dev/null --max-time 30 "$BASE$p" | tr -d '\r')"
+    [[ "$(sed -n '1s/^[^ ]* \([0-9]*\).*/\1/p' <<<"$h")" == 503 ]] && grep -qi '^retry-after: [0-9]' <<<"$h" \
+      && ok "writes wait while Redis is down ($p -> 503 with Retry-After)" \
+      || bad "expected 503 with Retry-After without Redis ($p -> $(sed -n 1p <<<"$h"))"
+  done
+  docker compose start redis >/dev/null 2>&1
+  for _ in 1 2 3 4 5 6 7 8 9 10; do [[ "$(docker compose exec -T redis redis-cli ping 2>/dev/null | tr -d '\r')" == PONG ]] && break; sleep 1; done
+
+  # A frozen Redis keeps its data. A page view that changes an option meanwhile (here WordPress
+  # storing its Additional CSS lookup) must not leave the old value in Redis to be read afterwards.
+  wpcli wp eval 'remove_theme_mod( "custom_css_post_id" );' >/dev/null
+  docker compose pause redis >/dev/null 2>&1
+  curl -s -o /dev/null --max-time 30 "$BASE/"
+  docker compose unpause redis >/dev/null 2>&1
+  sleep 1
+  curl -s -o /dev/null --max-time 30 "$BASE/" # the first request after the freeze empties the object cache
+  MSYS_NO_PATHCONV=1 docker compose exec -T wordpress test ! -e /var/www/html/wp-content/.nova-redis-outage && emptied=yes || emptied=no
+  for _ in $(seq 1 30); do [[ "$(docker compose ps redis --format '{{.Health}}')" == healthy ]] && break; sleep 2; done # wp-cli waits for it
+  same="$(wpcli wp eval 'global $wpdb; $n = "theme_mods_" . get_option( "stylesheet" ); $db = maybe_unserialize( $wpdb->get_var( $wpdb->prepare( "SELECT option_value FROM $wpdb->options WHERE option_name = %s", $n ) ) ); $c = get_option( $n ); echo isset( $db["custom_css_post_id"], $c["custom_css_post_id"] ) ? "same" : "differ";')"
+  [[ "$emptied" == yes && "$same" == same ]] && ok "an option changed while Redis was frozen is not read stale afterwards" \
+    || bad "stale object cache after a Redis freeze (emptied by the next request: $emptied, database and cache: ${same:-no answer})"
+fi
+
 echo "== Login lockout (LoginGuard) — uses 6 bad logins from this IP, then clears"
+locks_before="$(wpcli wp eval 'global $wpdb; echo implode( ",", $wpdb->get_col( $wpdb->prepare( "SELECT k FROM {$wpdb->prefix}nova_limits WHERE k LIKE %s", "lg_lock:%" ) ) );')"
 last=""
 for n in 1 2 3 4 5 6; do
   last="$(curl -s -o /dev/null -w '%{http_code}' -d "log=lockout-test&pwd=bad$n&wp-submit=1" -b 'wordpress_test_cookie=WP%20Cookie%20check' "$BASE/wp-login.php")"
 done
 [[ "$last" == 429 || "$last" == 403 ]] && ok "IP locked after repeated failures ($last)" || warn "no lockout after 6 failures (last $last)"
-wpcli wp eval 'global $wpdb; foreach (["nova_lg_"] as $p) { $wpdb->query($wpdb->prepare("DELETE FROM {$wpdb->options} WHERE option_name LIKE %s OR option_name LIKE %s", "_transient_".$p."%", "_transient_timeout_".$p."%")); } wp_cache_flush();' >/dev/null
+# Remove only what this test created: locks that were not there before, and this test's account counter.
+MSYS_NO_PATHCONV=1 docker compose run --rm -T -e NOVA_LOCKS_BEFORE="$locks_before" wpcli wp eval '
+  global $wpdb;
+  $old = array_flip( array_filter( explode( ",", (string) getenv( "NOVA_LOCKS_BEFORE" ) ) ) );
+  foreach ( $wpdb->get_col( $wpdb->prepare( "SELECT k FROM {$wpdb->prefix}nova_limits WHERE k LIKE %s", "lg_lock:%" ) ) as $k ) {
+    if ( isset( $old[ $k ] ) ) { continue; }
+    $h = substr( $k, 8 );
+    foreach ( [ "lg_lock:", "lg_fail:", "lg_esc:", "once:lg-lock:", "lg_blocked:" ] as $p ) { \Nova\Core\Support\RateLimiter::reset( $p . $h ); }
+  }
+  \Nova\Core\Support\RateLimiter::reset( "lg_acct:" . substr( hash_hmac( "sha256", "lockout-test", wp_salt( "nonce" ) ), 0, 32 ) );
+' >/dev/null 2>&1
 
 echo
 echo "Result: $PASS passed, $FAIL failed, $WARN warnings"

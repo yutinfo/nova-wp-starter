@@ -55,7 +55,7 @@ final class Mail {
 
 			if ( defined( 'SMTP_SECURE' ) && is_string( SMTP_SECURE ) && '' !== SMTP_SECURE ) {
 				$phpmailer->SMTPSecure = SMTP_SECURE;
-			} else {
+			} elseif ( ! $has_auth && 'production' !== wp_get_environment_type() ) {
 				$phpmailer->SMTPAutoTLS = false;
 			}
 		}

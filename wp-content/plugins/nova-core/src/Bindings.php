@@ -59,12 +59,25 @@ final class Bindings {
 			return null;
 		}
 
+		$post = get_post( $post_id );
+		if ( ! $post instanceof \WP_Post ) {
+			return null;
+		}
+
+		if ( post_password_required( $post ) ) {
+			return null;
+		}
+
+		if ( ! is_post_publicly_viewable( $post ) && ! current_user_can( 'read_post', $post_id ) ) {
+			return null;
+		}
+
 		$value = get_post_meta( $post_id, $key, true );
 		if ( '' === $value || false === $value || null === $value ) {
 			return null;
 		}
 
-		if ( 'nova_url' === $key && in_array( $attribute_name, [ 'url', 'href' ], true ) ) {
+		if ( in_array( $attribute_name, [ 'url', 'href', 'src' ], true ) ) {
 			return esc_url( (string) $value );
 		}
 
@@ -88,7 +101,7 @@ final class Bindings {
 			return null;
 		}
 
-		if ( in_array( $key, Settings::URL_FIELDS, true ) && in_array( $attribute_name, [ 'url', 'href' ], true ) ) {
+		if ( in_array( $attribute_name, [ 'url', 'href', 'src' ], true ) ) {
 			return esc_url( $value );
 		}
 

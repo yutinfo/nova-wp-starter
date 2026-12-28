@@ -57,6 +57,7 @@ BACKUP_AGE_RECIPIENTS=${BACKUP_AGE_RECIPIENTS:-}
 BACKUP_RCLONE_REMOTE=${BACKUP_RCLONE_REMOTE:-}
 BACKUP_REMOTE_KEEP_DAYS=${BACKUP_REMOTE_KEEP_DAYS:-0}
 STALE_AFTER=$((36 * 3600))
+FIRST_BACKUP_DELAY=300 # seconds a site that was never backed up gets to finish scripts/setup.sh
 
 # Paths (relative to wp-content) that are never backed up and never deleted by a restore.
 # themes/nova and plugins/nova-core come from git (bind-mounted into the web container).
@@ -129,7 +130,17 @@ write_db_cnf() {
 	pw=${pw//\"/\\\"}
 	user=${user//\"/\\\"}
 	# Password in a 0600 file in tmpfs, not on the command line (visible in ps).
-	printf '[client]\nhost=%s\nuser="%s"\npassword="%s"\n' "$DB_HOST" "$user" "$pw" > "$DB_CNF"
+	printf '[client]\nhost=%s\nuser="%s"\npassword="%s"\n' "$DB_HOST" "$user" "$pw" > "${1:-$DB_CNF}"
+}
+
+# True once WordPress is installed in the database (its options table exists); false also while the
+# database cannot be reached. Own credentials file: a backup may be reading the shared one.
+site_installed() {
+	local n
+	write_db_cnf "$DB_CNF.schedule"
+	n=$(mariadb --defaults-extra-file="$DB_CNF.schedule" -N -B "$DB_NAME" -e "SELECT COUNT(*) FROM
+		information_schema.tables WHERE table_schema = DATABASE() AND table_name = '${TABLE_PREFIX}options'" 2>/dev/null) || return 1
+	[[ $n == 1 ]]
 }
 
 # ---------------------------------------------------------------- status
@@ -427,6 +438,12 @@ run_backup() { # label prune(1|0) -> prints the new set name on stdout
 }
 
 # ---------------------------------------------------------------- commands
+last_success() { # time of the last successful backup (0 = never)
+	local t
+	t=$(jq -r '.last_success.finished_at // 0' "$STATUS_FILE" 2>/dev/null || echo 0)
+	is_uint "$t" && printf '%s\n' "$t" || echo 0
+}
+
 cmd_schedule() {
 	local last next due
 	trap 'log "stopping"; exit 0' TERM INT
@@ -444,15 +461,36 @@ cmd_schedule() {
 	log "scheduler started: every day at $BACKUP_TIME ($(date +%Z)), keep ${BACKUP_KEEP_DAILY} daily / ${BACKUP_KEEP_WEEKLY} weekly / ${BACKUP_KEEP_MONTHLY} monthly"
 	# Catch up when the most recent scheduled time passed without a successful backup after it
 	# (first start, or the container/computer was off at BACKUP_TIME).
-	last=$(jq -r '.last_success.finished_at // 0' "$STATUS_FILE" 2>/dev/null || echo 0)
-	is_uint "$last" || last=0
+	last=$(last_success)
 	due=$(date -d "today $BACKUP_TIME" +%s)
 	((due <= $(now))) || due=$(date -d "yesterday $BACKUP_TIME" +%s)
 	if ((last < due)); then
 		log "missed the backup of $(date -d "@$due" '+%F %H:%M'): taking one in 1 minute"
 		sleep 60 &
 		wait $! || true
-		"$0" run >/dev/null || true # own process: errexit is not suppressed by "|| true"
+		# Never backed up: probably a new site. Its tables appear when scripts/setup.sh starts (the
+		# stack is up first) and setup keeps installing for minutes. Wait for both, at most until the
+		# next scheduled time, instead of recording a failed or half-installed backup on day one.
+		if ((last == 0)); then
+			next=$(date -d "today $BACKUP_TIME" +%s)
+			((next > $(now))) || next=$(date -d "tomorrow $BACKUP_TIME" +%s)
+			if ! site_installed; then
+				log "WordPress is not installed in this database yet: the first backup starts once it is"
+				while (($(now) < next)) && ! site_installed; do
+					sleep 60 &
+					wait $! || true
+				done
+			fi
+			if (($(now) + FIRST_BACKUP_DELAY < next)); then
+				log "no backup yet: taking the first one in $((FIRST_BACKUP_DELAY / 60)) minutes"
+				sleep "$FIRST_BACKUP_DELAY" &
+				wait $! || true
+			fi
+		fi
+		# Not when a backup taken by hand ("backup.sh now") succeeded during the wait.
+		if (($(last_success) < due)); then
+			"$0" run >/dev/null || true # own process: errexit is not suppressed by "|| true"
+		fi
 	fi
 	while true; do
 		next=$(date -d "today $BACKUP_TIME" +%s)

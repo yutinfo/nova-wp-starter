@@ -149,10 +149,7 @@ final class Hardening {
 	 * @return array<string, mixed>
 	 */
 	public function disable_pingback_methods( array $methods ): array {
-		unset( $methods['pingback.ping'] );
-		unset( $methods['pingback.extensions.getPingbacks'] );
-
-		return $methods;
+		return [];
 	}
 
 	/**
@@ -186,7 +183,7 @@ final class Hardening {
 	public function block_author_query_var( array $query_vars ): array {
 		if (
 			is_admin()
-			|| is_user_logged_in()
+			|| current_user_can( 'edit_posts' )
 			|| ( defined( 'REST_REQUEST' ) && REST_REQUEST )
 			|| ( defined( 'WP_CLI' ) && WP_CLI )
 			|| wp_doing_cron()
@@ -213,7 +210,7 @@ final class Hardening {
 	}
 
 	public function block_author_enumeration(): void {
-		if ( is_admin() || is_user_logged_in() ) {
+		if ( is_admin() || current_user_can( 'edit_posts' ) ) {
 			return;
 		}
 
@@ -260,7 +257,7 @@ final class Hardening {
 	 * @return array<string, mixed>
 	 */
 	public function filter_rest_endpoints( array $endpoints ): array {
-		if ( is_user_logged_in() ) {
+		if ( current_user_can( 'edit_posts' ) ) {
 			return $endpoints;
 		}
 
@@ -277,7 +274,7 @@ final class Hardening {
 	 * Defense-in-depth for `/wp/v2/users` including `?rest_route=` variations.
 	 */
 	public function block_rest_users_dispatch( mixed $result, \WP_REST_Server $server, \WP_REST_Request $request ): mixed {
-		if ( is_user_logged_in() ) {
+		if ( current_user_can( 'edit_posts' ) ) {
 			return $result;
 		}
 
@@ -524,6 +521,11 @@ final class Hardening {
 			return;
 		}
 
+		$email = sanitize_email( Settings::get( 'email' ) );
+		if ( '' === $email || ! is_email( $email ) ) {
+			return;
+		}
+
 		$method = strtoupper( isset( $_SERVER['REQUEST_METHOD'] ) ? (string) $_SERVER['REQUEST_METHOD'] : 'GET' );
 		if ( 'GET' !== $method && 'HEAD' !== $method ) {
 			status_header( 405 );
@@ -531,22 +533,15 @@ final class Hardening {
 			exit;
 		}
 
-		$email = Settings::get( 'email' );
-		if ( '' === $email || ! is_email( $email ) ) {
-			$email = (string) get_option( 'admin_email', '' );
-		}
-		$email = sanitize_email( $email );
-
 		$expires   = gmdate( 'Y-m-d\TH:i:s\Z', time() + YEAR_IN_SECONDS );
 		$canonical = esc_url_raw( home_url( '/.well-known/security.txt' ) );
 
-		$lines = [];
-		if ( '' !== $email ) {
-			$lines[] = 'Contact: mailto:' . $email;
-		}
-		$lines[] = 'Expires: ' . $expires;
-		$lines[] = 'Preferred-Languages: th, en';
-		$lines[] = 'Canonical: ' . $canonical;
+		$lines = [
+			'Contact: mailto:' . $email,
+			'Expires: ' . $expires,
+			'Preferred-Languages: th, en',
+			'Canonical: ' . $canonical,
+		];
 
 		$body = implode( "\n", $lines ) . "\n";
 
@@ -694,7 +689,7 @@ final class Hardening {
 		}
 
 		$codes = $user->get_error_codes();
-		if ( in_array( 'nova_locked', $codes, true ) ) {
+		if ( [] !== array_intersect( [ 'nova_locked', 'nova_unavailable' ], $codes ) ) {
 			return $user;
 		}
 
@@ -733,7 +728,7 @@ final class Hardening {
 		global $errors;
 		if ( $errors instanceof \WP_Error ) {
 			$codes = $errors->get_error_codes();
-			if ( in_array( 'nova_locked', $codes, true ) ) {
+			if ( [] !== array_intersect( [ 'nova_locked', 'nova_unavailable' ], $codes ) ) {
 				return $error;
 			}
 			// Preserve password-reset token status errors that do not reveal accounts.

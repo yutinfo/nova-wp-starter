@@ -214,7 +214,9 @@ final class Csp {
 			return new \WP_REST_Response( null, 204 );
 		}
 
-		$body = json_decode( (string) $request->get_body(), true );
+		// A real report is a few hundred bytes; never parse a large body sent to this public endpoint.
+		$raw  = (string) $request->get_body();
+		$body = strlen( $raw ) <= 16384 ? json_decode( $raw, true, 8 ) : null;
 		if ( ! is_array( $body ) ) {
 			return new \WP_REST_Response( null, 204 );
 		}

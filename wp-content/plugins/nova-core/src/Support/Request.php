@@ -43,9 +43,83 @@ final class Request {
 
 	/**
 	 * Stable, non-reversible identifier for an IP (for logs and rate-limit keys).
+	 *
+	 * An IPv6 address is reduced to its /64 first: one subscriber normally controls a whole /64,
+	 * so hashing the full address would hand them 2^64 separate rate-limit identities.
 	 */
 	public static function ip_hash( ?string $ip = null ): string {
-		return substr( hash_hmac( 'sha256', $ip ?? self::ip(), wp_salt( 'nonce' ) ), 0, 32 );
+		return substr( hash_hmac( 'sha256', self::subject( $ip ?? self::ip() ), wp_salt( 'nonce' ) ), 0, 32 );
+	}
+
+	/**
+	 * True when $ip equals $range (a single address) or lies inside it (CIDR, prefix length 1 or more).
+	 * Addresses are compared in binary form, so different spellings of one IPv6 address match.
+	 * A malformed range, a /0, or a mix of IPv4 and IPv6 never matches.
+	 */
+	public static function ip_in_range( string $ip, string $range ): bool {
+		$bits = null;
+		if ( str_contains( $range, '/' ) ) {
+			[ $range, $bits ] = explode( '/', $range, 2 );
+		}
+
+		$ip_bin    = self::pack( $ip );
+		$range_bin = self::pack( $range );
+		if ( null === $ip_bin || null === $range_bin || strlen( $ip_bin ) !== strlen( $range_bin ) ) {
+			return false;
+		}
+		if ( null === $bits ) {
+			return $ip_bin === $range_bin;
+		}
+
+		// Reject malformed prefixes instead of casting them to 0 (which would match everything).
+		$bits = self::prefix_length( $bits, 8 * strlen( $ip_bin ) );
+		if ( null === $bits ) {
+			return false;
+		}
+
+		$bytes = intdiv( $bits, 8 );
+		$rest  = $bits % 8;
+
+		if ( strncmp( $ip_bin, $range_bin, $bytes ) !== 0 ) {
+			return false;
+		}
+		if ( 0 === $rest ) {
+			return true;
+		}
+
+		$mask = chr( ( 0xFF << ( 8 - $rest ) ) & 0xFF );
+
+		return ( $ip_bin[ $bytes ] & $mask ) === ( $range_bin[ $bytes ] & $mask );
+	}
+
+	/**
+	 * True for a single IP address or a CIDR range that ip_in_range() can match (so not for a /0).
+	 */
+	public static function is_valid_range( string $range ): bool {
+		$bits = null;
+		if ( str_contains( $range, '/' ) ) {
+			[ $range, $bits ] = explode( '/', $range, 2 );
+		}
+
+		$bin = self::pack( $range );
+		if ( null === $bin ) {
+			return false;
+		}
+
+		return null === $bits || null !== self::prefix_length( $bits, 8 * strlen( $bin ) );
+	}
+
+	/**
+	 * A CIDR prefix length written as plain digits, from 1 to $max; null for anything else.
+	 */
+	private static function prefix_length( string $bits, int $max ): ?int {
+		if ( 1 !== preg_match( '/^[0-9]{1,3}$/', $bits ) ) {
+			return null;
+		}
+
+		$bits = (int) $bits;
+
+		return $bits >= 1 && $bits <= $max ? $bits : null;
 	}
 
 	/**
@@ -64,7 +138,7 @@ final class Request {
 	 */
 	private static function in_ranges( string $ip, array $ranges ): bool {
 		foreach ( $ranges as $range ) {
-			if ( self::in_range( $ip, $range ) ) {
+			if ( self::ip_in_range( $ip, $range ) ) {
 				return true;
 			}
 		}
@@ -72,42 +146,37 @@ final class Request {
 		return false;
 	}
 
-	private static function in_range( string $ip, string $range ): bool {
-		if ( ! str_contains( $range, '/' ) ) {
-			return $ip === $range;
+	/**
+	 * Binary form of an address: 4 bytes for IPv4 (also when written as ::ffff:a.b.c.d), 16 for IPv6.
+	 */
+	private static function pack( string $ip ): ?string {
+		if ( false === filter_var( $ip, FILTER_VALIDATE_IP ) ) {
+			return null;
 		}
 
-		[ $subnet, $bits ] = explode( '/', $range, 2 );
-		if ( ! filter_var( $ip, FILTER_VALIDATE_IP ) || ! filter_var( $subnet, FILTER_VALIDATE_IP ) ) {
-			return false;
+		$bin = inet_pton( $ip );
+		if ( false === $bin ) {
+			return null;
+		}
+		if ( 16 === strlen( $bin ) && str_starts_with( $bin, "\0\0\0\0\0\0\0\0\0\0\xff\xff" ) ) {
+			return substr( $bin, 12 );
 		}
 
-		$ip_bin     = inet_pton( $ip );
-		$subnet_bin = inet_pton( $subnet );
+		return $bin;
+	}
 
-		if ( false === $ip_bin || false === $subnet_bin || strlen( $ip_bin ) !== strlen( $subnet_bin ) ) {
-			return false;
+	/**
+	 * What a rate limit counts as one client: the IPv4 address, or the /64 of an IPv6 address.
+	 */
+	private static function subject( string $ip ): string {
+		$bin = self::pack( $ip );
+		if ( null === $bin ) {
+			return $ip;
+		}
+		if ( 4 === strlen( $bin ) ) {
+			return (string) inet_ntop( $bin );
 		}
 
-		// Reject malformed prefixes instead of casting them to 0 (which would trust everything).
-		$max_bits = 8 * strlen( $ip_bin );
-		$bits     = filter_var( $bits, FILTER_VALIDATE_INT, [ 'options' => [ 'min_range' => 1, 'max_range' => $max_bits ] ] );
-		if ( false === $bits ) {
-			return false;
-		}
-
-		$bytes = intdiv( $bits, 8 );
-		$rest  = $bits % 8;
-
-		if ( strncmp( $ip_bin, $subnet_bin, $bytes ) !== 0 ) {
-			return false;
-		}
-		if ( 0 === $rest ) {
-			return true;
-		}
-
-		$mask = chr( ( 0xFF << ( 8 - $rest ) ) & 0xFF );
-
-		return ( $ip_bin[ $bytes ] & $mask ) === ( $subnet_bin[ $bytes ] & $mask );
+		return inet_ntop( substr( $bin, 0, 8 ) . str_repeat( "\0", 8 ) ) . '/64';
 	}
 }

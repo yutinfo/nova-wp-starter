@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # Dev check: an administrator without 2FA (enforcement "on") must not be able to use admin powers
 # through wp-admin, REST, admin-ajax or admin-post. Creates and removes a temporary local test admin.
-#   bash scripts/dev/test-2fa-enforcement.sh
+#   bash scripts/dev/test-2fa-enforcement.sh [base-url]     (or BASE=... in the environment)
 set -u
-BASE="${BASE:-http://localhost:8080}"
+BASE="${1:-${BASE:-http://localhost:8080}}"
 JAR="${TMPDIR:-/tmp}/nova-2fa-test-cookies.txt"
 PW="$(node -e "console.log(require('crypto').randomBytes(16).toString('hex'))")"
 wpcli() { MSYS_NO_PATHCONV=1 docker compose run --rm -T wpcli "$@" 2>/dev/null | tr -d '\r'; }

@@ -442,6 +442,11 @@ final class Consent {
 ) {$charset};";
 
 		dbDelta( $sql );
+		if ( $table !== $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $wpdb->esc_like( $table ) ) ) ) {
+			error_log( 'Nova Core could not install table ' . $table );
+			return;
+		}
+
 		update_option( self::DB_VERSION_OPT, self::DB_VERSION, false );
 	}
 
@@ -504,6 +509,11 @@ final class Consent {
 		}
 
 		if ( RateLimiter::hit( 'consent:' . Request::ip_hash(), HOUR_IN_SECONDS ) > self::RATE_LIMIT ) {
+			return new \WP_Error( 'nova_consent_rate_limited', 'Too many requests.', [ 'status' => 429 ] );
+		}
+
+		$cap = (int) apply_filters( 'nova_consent_hourly_cap', 3000 );
+		if ( RateLimiter::hit( 'consent:all', HOUR_IN_SECONDS ) > $cap ) {
 			return new \WP_Error( 'nova_consent_rate_limited', 'Too many requests.', [ 'status' => 429 ] );
 		}
 

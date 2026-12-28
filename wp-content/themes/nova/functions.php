@@ -22,7 +22,8 @@ add_action('init', static function (): void {
 });
 
 add_filter('render_block_core/paragraph', static function (string $content, array $block): string {
-    $classes = preg_split('/\s+/', $block['attrs']['className'] ?? '') ?: [];
+    $class_name = $block['attrs']['className'] ?? '';
+    $classes = preg_split('/\s+/', is_string($class_name) ? $class_name : '') ?: [];
 
     if (!in_array('nova-copyright', $classes, true)) {
         return $content;
@@ -39,7 +40,8 @@ add_filter('render_block_core/paragraph', static function (string $content, arra
  * `nova-contact-link` point at the contact page of the current language.
  */
 add_filter('render_block', static function (string $content, array $block): string {
-    $classes = preg_split('/\s+/', $block['attrs']['className'] ?? '') ?: [];
+    $class_name = $block['attrs']['className'] ?? '';
+    $classes = preg_split('/\s+/', is_string($class_name) ? $class_name : '') ?: [];
 
     if (in_array('nova-i18n', $classes, true)) {
         $content = preg_replace_callback(
@@ -99,7 +101,8 @@ add_filter('render_block_data', static function (array $block): array {
         return $block;
     }
 
-    $classes = preg_split('/\s+/', $block['attrs']['className'] ?? '') ?: [];
+    $class_name = $block['attrs']['className'] ?? '';
+    $classes = preg_split('/\s+/', is_string($class_name) ? $class_name : '') ?: [];
 
     if (!in_array('nova-company-socials', $classes, true)) {
         return $block;

@@ -22,6 +22,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 final class Overview {
 	private const OK   = 'ok';
 	private const WARN = 'warn';
+	private const BAD  = 'bad';
 	private const INFO = 'info';
 
 	public static function render(): void {
@@ -29,37 +30,94 @@ final class Overview {
 			return;
 		}
 
-		$env   = wp_get_environment_type();
-		$cards = [
-			self::company_card(),
-			self::cache_card(),
-			self::seo_card(),
-			self::security_card( $env ),
-			self::backup_card( $env ),
-			self::privacy_card(),
-			self::activity_card(),
-		];
-
+		$env = wp_get_environment_type();
 		echo '<div class="wrap nova-overview">';
-		self::styles();
+		echo '<header class="nova-page-header">';
 		echo '<h1 class="nova-overview__title">' . esc_html__( 'Nova', 'nova-core' )
-			. ' <span class="nova-overview__env nova-overview__env--' . esc_attr( $env ) . '">' . esc_html( $env ) . '</span></h1>';
-		echo '<p class="nova-overview__lead">' . esc_html__( 'Everything that keeps this site fast, findable and safe — in one place.', 'nova-core' ) . '</p>';
-		echo '<div class="nova-overview__grid">';
-		foreach ( $cards as $card ) {
+			. ' <span class="nova-overview__env nova-overview__env--' . esc_attr( $env ) . '">' . esc_html( self::environment_label( $env ) ) . '</span></h1>';
+		echo '<p>' . esc_html__( 'Everything that keeps this site fast, findable and safe — in one place.', 'nova-core' ) . '</p>';
+		echo '</header><div class="nova-cards">';
+		foreach ( self::cards() as $card ) {
 			self::card( $card );
 		}
 		echo '</div></div>';
 	}
 
+	public static function render_dashboard_status(): void {
+		if ( ! current_user_can( Menu::CAPABILITY ) ) {
+			return;
+		}
+
+		echo '<h3>' . esc_html__( 'Site status', 'nova-core' ) . '</h3>';
+		foreach ( self::cards() as $card ) {
+			echo '<details class="nova-dashboard__status"><summary>';
+			echo '<strong>' . esc_html( Menu::label( $card['slug'] ) ) . '</strong> ';
+			self::render_status( $card['state'], $card['status'] );
+			echo '</summary>';
+			self::render_details( $card );
+			echo '</details>';
+		}
+	}
+
 	/**
-	 * @param array{slug:string,state:string,status:string,facts:list<array{0:string,1:string}>,extra?:string} $card
+	 * Collect the same details for both views, at most once per request.
+	 *
+	 * @return list<array{slug:string,state:string,status:string,facts:list<array{0:string,1:string}>,events?:list<array{0:string,1:string}>}>
+	 */
+	private static function cards(): array {
+		static $cards = null;
+		if ( null === $cards ) {
+			$env   = wp_get_environment_type();
+			$cards = [
+				self::company_card(),
+				self::cache_card(),
+				self::seo_card( $env ),
+				self::security_card( $env ),
+				self::backup_card( $env ),
+				self::privacy_card(),
+				self::activity_card(),
+			];
+		}
+
+		return $cards;
+	}
+
+	private static function environment_label( string $environment ): string {
+		return match ( $environment ) {
+			'local'       => _x( 'Local', 'environment name', 'nova-core' ),
+			'development' => _x( 'Development', 'environment name', 'nova-core' ),
+			'staging'     => _x( 'Staging', 'environment name', 'nova-core' ),
+			'production'  => _x( 'Production', 'environment name', 'nova-core' ),
+		};
+	}
+
+	/**
+	 * @param array{slug:string,state:string,status:string,facts:list<array{0:string,1:string}>,events?:list<array{0:string,1:string}>} $card
 	 */
 	private static function card( array $card ): void {
 		echo '<section class="nova-card" aria-labelledby="nova-card-' . esc_attr( $card['slug'] ) . '">';
 		echo '<h2 id="nova-card-' . esc_attr( $card['slug'] ) . '">' . esc_html( Menu::label( $card['slug'] ) ) . '</h2>';
-		echo '<p class="nova-card__status nova-card__status--' . esc_attr( $card['state'] ) . '">' . esc_html( $card['status'] ) . '</p>';
+		echo '<p class="nova-card__status">';
+		self::render_status( $card['state'], $card['status'] );
+		echo '</p>';
+		self::render_details( $card );
+		echo '</section>';
+	}
 
+	private static function render_status( string $state, string $status ): void {
+		$icon = match ( $state ) {
+			self::OK   => '✓',
+			self::WARN => '!',
+			self::BAD  => '×',
+			self::INFO => 'ℹ',
+		};
+
+		echo '<span class="nova-status nova-status--' . esc_attr( $state ) . '">'
+			. '<span aria-hidden="true">' . esc_html( $icon ) . '</span> ' . esc_html( $status ) . '</span>';
+	}
+
+	/** @param array{slug:string,state:string,status:string,facts:list<array{0:string,1:string}>,events?:list<array{0:string,1:string}>} $card */
+	private static function render_details( array $card ): void {
 		if ( [] !== $card['facts'] ) {
 			echo '<dl class="nova-card__facts">';
 			foreach ( $card['facts'] as [ $label, $value ] ) {
@@ -68,14 +126,22 @@ final class Overview {
 			echo '</dl>';
 		}
 
-		if ( isset( $card['extra'] ) ) {
-			echo $card['extra']; // Built from escaped parts in activity_card().
+		if ( isset( $card['events'] ) ) {
+			if ( [] === $card['events'] ) {
+				echo '<p class="nova-card__empty">' . esc_html__( 'Nothing recorded yet.', 'nova-core' ) . '</p>';
+			} else {
+				echo '<ul class="nova-card__events">';
+				foreach ( $card['events'] as [ $event, $when ] ) {
+					echo '<li><span class="nova-card__event">' . esc_html( $event ) . '</span>'
+						. '<span class="nova-card__when">' . esc_html( $when ) . '</span></li>';
+				}
+				echo '</ul>';
+			}
 		}
 
 		echo '<p class="nova-card__action"><a class="button" href="' . esc_url( Menu::url( $card['slug'] ) ) . '">'
 			/* translators: %s: screen name, e.g. "SEO" */
 			. esc_html( sprintf( __( 'Open %s', 'nova-core' ), Menu::label( $card['slug'] ) ) ) . '</a></p>';
-		echo '</section>';
 	}
 
 	/** @return array{slug:string,state:string,status:string,facts:list<array{0:string,1:string}>} */
@@ -121,9 +187,9 @@ final class Overview {
 	}
 
 	/** @return array{slug:string,state:string,status:string,facts:list<array{0:string,1:string}>} */
-	private static function seo_card(): array {
+	private static function seo_card( string $env ): array {
 		$public     = '1' === (string) get_option( 'blog_public' );
-		$production = 'production' === wp_get_environment_type();
+		$production = 'production' === $env;
 		$seo        = get_option( 'nova_seo', [] );
 		$image      = is_array( $seo ) && ! empty( $seo['default_image'] );
 
@@ -181,14 +247,15 @@ final class Overview {
 
 	/** @return array{slug:string,state:string,status:string,facts:list<array{0:string,1:string}>} */
 	private static function backup_card( string $env ): array {
-		$status = Backups::status();
-		$last   = (array) ( $status['data']['last_success'] ?? [] );
-
-		if ( Backups::OK === $status['state'] ) {
-			$state = 'production' === $env && 'ok' !== Backups::offsite( $status ) ? self::WARN : self::OK;
-		} else {
-			$state = Backups::MISSING === $status['state'] && 'production' !== $env ? self::INFO : self::WARN;
-		}
+		$status  = Backups::status();
+		$last    = (array) ( $status['data']['last_success'] ?? [] );
+		$offsite = Backups::offsite( $status );
+		$state   = match ( $status['state'] ) {
+			Backups::OK      => 'production' === $env && 'ok' !== $offsite ? self::WARN : self::OK,
+			Backups::FAILED  => self::BAD,
+			Backups::MISSING => 'production' === $env ? self::WARN : self::INFO,
+			default          => self::WARN,
+		};
 
 		return [
 			'slug'   => Backups::PAGE_SLUG,
@@ -200,7 +267,7 @@ final class Overview {
 				[ __( 'Encryption', 'nova-core' ), ! empty( $last['encrypted'] ) ? __( 'On', 'nova-core' ) : __( 'Off', 'nova-core' ) ],
 				[
 					__( 'Off-site copy', 'nova-core' ),
-					match ( Backups::offsite( $status ) ) {
+				match ( $offsite ) {
 						'ok'     => __( 'On', 'nova-core' ),
 						'failed' => __( 'Failed', 'nova-core' ),
 						default  => __( 'Off', 'nova-core' ),
@@ -215,7 +282,9 @@ final class Overview {
 		$settings = class_exists( Consent::class ) ? Consent::settings() : [];
 		$enabled  = ! empty( $settings['enabled'] );
 		$pages    = ! empty( $settings['page_th'] ) && ! empty( $settings['page_en'] );
-		$stats    = class_exists( Consent::class ) ? ( new Consent() )->stats() : [ 'accept' => 0, 'reject' => 0, 'partial' => 0 ];
+		$stats    = class_exists( Consent::class ) && Consent::DB_VERSION === get_option( Consent::DB_VERSION_OPT )
+			? ( new Consent() )->stats()
+			: [ 'accept' => 0, 'reject' => 0, 'partial' => 0 ];
 
 		$state = $enabled && $pages ? self::OK : self::WARN;
 		if ( ! $enabled ) {
@@ -238,25 +307,19 @@ final class Overview {
 		];
 	}
 
-	/** @return array{slug:string,state:string,status:string,facts:list<array{0:string,1:string}>,extra:string} */
+	/** @return array{slug:string,state:string,status:string,facts:list<array{0:string,1:string}>,events:list<array{0:string,1:string}>} */
 	private static function activity_card(): array {
-		$rows  = class_exists( Store::class ) ? Store::query( [], 6, 0 ) : [];
-		$extra = '';
-
-		if ( [] === $rows ) {
-			$extra = '<p class="nova-card__empty">' . esc_html__( 'Nothing recorded yet.', 'nova-core' ) . '</p>';
-		} else {
-			$extra = '<ul class="nova-card__events">';
-			foreach ( $rows as $row ) {
-				$time   = strtotime( (string) ( $row['created_at'] ?? '' ) . ' UTC' );
-				$when   = false !== $time
-					/* translators: %s: human time difference, e.g. "5 mins" */
-					? sprintf( __( '%s ago', 'nova-core' ), human_time_diff( $time ) )
-					: '';
-				$extra .= '<li><span class="nova-card__event">' . esc_html( (string) ( $row['summary'] ?? $row['event'] ?? '' ) ) . '</span>'
-					. '<span class="nova-card__when">' . esc_html( $when ) . '</span></li>';
-			}
-			$extra .= '</ul>';
+		$rows   = class_exists( Store::class ) && Store::DB_VERSION === get_option( Store::DB_VERSION_OPT )
+			? Store::query( [], 6, 0 )
+			: [];
+		$events = [];
+		foreach ( $rows as $row ) {
+			$time = strtotime( (string) ( $row['created_at'] ?? '' ) . ' UTC' );
+			$when = false !== $time
+				/* translators: %s: human time difference, e.g. "5 mins" */
+				? sprintf( __( '%s ago', 'nova-core' ), human_time_diff( $time ) )
+				: '';
+			$events[] = [ (string) ( $row['summary'] ?? $row['event'] ?? '' ), $when ];
 		}
 
 		return [
@@ -264,35 +327,7 @@ final class Overview {
 			'state'  => self::INFO,
 			'status' => __( 'Latest events', 'nova-core' ),
 			'facts'  => [],
-			'extra'  => $extra,
+			'events' => $events,
 		];
-	}
-
-	private static function styles(): void {
-		?>
-		<style>
-			.nova-overview__title { display: flex; align-items: center; gap: 10px; }
-			.nova-overview__env { font-size: 11px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; padding: 2px 8px; border-radius: 999px; background: #f0f0f1; color: #3c434a; }
-			.nova-overview__env--production { background: #edfaef; color: #00450c; }
-			.nova-overview__lead { color: #50575e; margin: 4px 0 20px; max-width: 70ch; }
-			.nova-overview__grid { display: grid; gap: 16px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); }
-			.nova-card { display: flex; flex-direction: column; background: #fff; border: 1px solid #dcdcde; border-radius: 8px; padding: 18px 20px; }
-			.nova-card h2 { margin: 0 0 8px; font-size: 15px; }
-			.nova-card__status { display: flex; align-items: center; gap: 8px; margin: 0 0 12px; font-weight: 500; }
-			.nova-card__status::before { content: ""; flex: none; width: 9px; height: 9px; border-radius: 50%; background: #8c8f94; }
-			.nova-card__status--ok::before { background: #00a32a; }
-			.nova-card__status--warn::before { background: #dba617; }
-			.nova-card__status--info::before { background: #2271b1; }
-			.nova-card__facts { margin: 0 0 12px; display: grid; gap: 6px; }
-			.nova-card__facts div { display: flex; justify-content: space-between; gap: 12px; border-top: 1px solid #f0f0f1; padding-top: 6px; }
-			.nova-card__facts dt { color: #50575e; }
-			.nova-card__facts dd { margin: 0; font-weight: 500; text-align: end; overflow-wrap: anywhere; }
-			.nova-card__events { margin: 0 0 12px; }
-			.nova-card__events li { display: flex; justify-content: space-between; gap: 12px; border-top: 1px solid #f0f0f1; padding-top: 6px; margin: 0 0 6px; }
-			.nova-card__when { color: #646970; white-space: nowrap; }
-			.nova-card__empty { color: #646970; }
-			.nova-card__action { margin: auto 0 0; }
-		</style>
-		<?php
 	}
 }
